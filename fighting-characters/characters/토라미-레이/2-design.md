@@ -4,6 +4,10 @@
 
 사용자가 고른 [v5-front-2002-b.png](images/candidates/v5-front-2002-b.png)의 색을 팔레트 값으로 맞춘 그림이다. 몸, 얼굴, 자세는 바꾸지 않았다. 남은 방향과 포즈는 이 그림을 기준으로 만든다.
 
+**네 방향 확정 시안:** [design-turnaround-v8.png](images/design-turnaround-v8.png). 왼쪽부터 정면, 좌측, 우측, 후면이며 머리 끝에서 발끝까지의 높이를 정면에 맞췄다. 낱장은 [좌측](images/design-left-v8.png), [우측](images/design-right-v8.png), [후면](images/design-back-v8.png)이다.
+
+**기본 전투 자세 확정 시안:** [stance-taunt-v9.png](images/stance-taunt-v9.png). 고르지 않은 정석 자세는 [stance-guard-v9.png](images/stance-guard-v9.png), 전체 후보는 [v9-stance-compare.png](images/candidates/v9-stance-compare.png)에 있다.
+
 - 색감 참고: 만화 「スーパーの裏でヤニ吸うふたり」(地主) 1권 표지. 가라앉은 남청, 자주빛 붉은색, 크림색 빛의 톤만 참고하고 인물과 의상은 옮기지 않는다.
 - 고르지 않은 후보: [v5-front-compare.png](images/candidates/v5-front-compare.png), 체형을 더 키운 [v6-front-compare.png](images/candidates/v6-front-compare.png)
 - 쓰지 않는 이전 시안: [design-sheet-v2.png](images/design-sheet-v2.png), [stance-idle-v1.png](images/stance-idle-v1.png)
@@ -16,7 +20,7 @@
 
 - 실루엣의 특징: 어깨에 걸친 롱코트의 큰 삼각형, 그 안에서 넓게 버틴 두 다리, 붕대로 두툼해진 두 손
 - 키와 체형: 덩치가 있는 성인 체형. 넓은 어깨, 탄탄한 팔, 큰 가슴, 잡힌 허리, 넓은 골반과 굵은 허벅지. 근육은 울퉁불퉁하게 부풀리지 않는다. 약 6.4등신. 키는 약 178cm (키는 제안)
-- 기본 자세: 두 발을 벌리고 곧게 선다. 격투 자세는 TBD
+- 기본 자세: 두 발을 벌리고 곧게 선다. 전투 자세는 다리를 조금만 벌리고, 두 팔을 내린 채 주먹만 가볍게 쥔다.
 
 ## 얼굴과 표정
 
@@ -33,7 +37,7 @@
 - 허리: 가라데 띠처럼 묶어 두 끝을 늘어뜨린 산호색 띠
 - 손: 주먹부터 팔뚝까지 감은 흰 붕대
 - 신발: 굽이 낮은 검은 구두
-- 귀걸이: 짚색 물방울 모양 고리
+- 귀걸이: 짚색 물방울 모양 고리. 왼쪽 귀에서만 보인다. 오른쪽 귀는 앞머리와 옆머리에 덮여 있다.
 - 소품: 입에 문 담배
 - 문신: 등에만 늑대 문신. 정면에서는 보이지 않는다. (제안)
 
@@ -79,13 +83,22 @@ ComfyUI와 Anima로 생성한다. 방법은 `references/image-generation.md`에 
 | 그림 | 프롬프트 |
 |---|---|
 | 정면 | [prompt-v5-front.txt](images/candidates/prompt-v5-front.txt), 시드 2002. 뽑은 뒤 가슴 폭을 키우고 색을 보정했다. |
-| 후면, 좌측, 우측, 대기 자세 | TBD. v3 프롬프트는 이전 의상 기준이라 쓰지 않는다. |
+| 후면 | [prompt-v7-back.txt](images/candidates/prompt-v7-back.txt), 시드 2002 |
+| 좌측 | [prompt-v7-left.txt](images/candidates/prompt-v7-left.txt), 시드 2003. 소매 단추를 지웠다. |
+| 우측 | [prompt-v7-right.txt](images/candidates/prompt-v7-right.txt), 시드 2002 |
+| 기본 전투 자세 | [prompt-v9-taunt.txt](images/candidates/prompt-v9-taunt.txt), 시드 4000. 머리는 [prompt-v9-guard.txt](images/candidates/prompt-v9-guard.txt), 시드 4000에서 옮겼다. |
+| 달리기 (제안) | [prompt-v11-run.txt](images/candidates/prompt-v11-run.txt), 시드 5300, 1024x1024. 띠는 따로 그려 넣었다. |
+| 방어 (제안) | [prompt-v12-block.txt](images/candidates/prompt-v12-block.txt), 시드 5302, 1024x1024. 잘린 코트 끝과 안감은 이어 그렸다. |
+| 기본 공격 (제안) | [prompt-v11-punch.txt](images/candidates/prompt-v11-punch.txt), 시드 5100, 1216x896. 띠는 무늬를 없애고 다시 그렸다. |
+
+네 방향은 뽑은 뒤 앞머리, 구두, 귀걸이를 정면에 맞춰 부분만 고쳤다. 우측 얼굴은 좌측 얼굴을 뒤집어 맞췄다. 고치기 전 그림은 `images/candidates/`의 v7 파일이다.
 
 모델은 정확한 HEX를 지키지 못하므로, 뽑은 뒤 색을 팔레트 값으로 보정한다.
 
 ## 풀어야 할 문제
 
-- 네 방향 중 정면만 있다. 후면과 좌우측이 필요하다.
+- 후면의 코트 밑단이 둥글고 뒤트임이 있어 정면과 다르다.
+- 좌우측은 발 간격이 정면보다 좁다.
+- 전투 자세는 턱을 들고 내려다보는 느낌이 약하다. 검게 칠하면 그냥 서 있는 모습에 가깝다.
 - 상의가 완전히 검어서 몸의 입체감이 약하다.
 - 강조색인 짚색이 귀걸이에만 있어 거의 보이지 않는다. 넓힐 곳은 TBD
-- `3-animation.md`와 `character-sheet.md`는 이전 디자인을 기준으로 쓰여 있다.
