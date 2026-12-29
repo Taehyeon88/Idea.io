@@ -6,9 +6,10 @@ description: 캐릭터의 외형, 의상, 색상, 실루엣을 기획하고 이�
 # 디자인 시트 만들기
 
 1. 대상 캐릭터의 `1-profile.md`를 읽는다. 없으면 `/new-character`부터 하자고 알린다.
-2. `_roster.md`와 `references/art-direction.md`를 읽고 이미 쓰인 실루엣과 주색을 확인한다.
+2. `art-standard` 스킬을 불러 규격을 확인하고, `_roster.md`와 `references/art-direction.md`에서 이미 쓰인 실루엣과 색 조합을 확인한다.
 3. 성격에서 시각 키워드 3~5개를 뽑고 각각의 근거를 적는다.
 4. `templates/2-design.md` 양식으로 `2-design.md`를 쓴다.
 5. 이미지 프롬프트는 정면 전신, 대표 포즈, 얼굴 표정의 3종으로 쓴다.
 6. `_roster.md`의 실루엣, 주색, 디자인 상태를 갱신한다.
 7. 아트 방향이 `TBD`라면 임시로 가정한 화풍을 알린다.
+8. `art-standard`의 "검사할 때" 표로 결과를 점검하고 위반과 미정 항목을 알린다.
