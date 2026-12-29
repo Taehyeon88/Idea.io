@@ -1,78 +1,91 @@
 # 토라미 레이 디자인
 
-현재 시안: [stance-idle-v1.png](images/stance-idle-v1.png). 프로토타입의 전란기 일본풍에 맞춰 고친 격투용 디자인이다. (제안)
+**정면 확정 시안:** [design-front-v5.png](images/design-front-v5.png)
 
-이전 현대풍 시안: [design-sheet-v2.png](images/design-sheet-v2.png), 현대풍 격투용 비교안: [stance-modern-sheet.jpg](images/candidates/stance-modern-sheet.jpg)
+사용자가 고른 [v5-front-2002-b.png](images/candidates/v5-front-2002-b.png)의 색을 팔레트 값으로 맞춘 그림이다. 몸, 얼굴, 자세는 바꾸지 않았다. 남은 방향과 포즈는 이 그림을 기준으로 만든다.
+
+- 색감 참고: 만화 「スーパーの裏でヤニ吸うふたり」(地主) 1권 표지. 가라앉은 남청, 자주빛 붉은색, 크림색 빛의 톤만 참고하고 인물과 의상은 옮기지 않는다.
+- 고르지 않은 후보: [v5-front-compare.png](images/candidates/v5-front-compare.png), 체형을 더 키운 [v6-front-compare.png](images/candidates/v6-front-compare.png)
+- 쓰지 않는 이전 시안: [design-front-v3.png](images/design-front-v3.png), [design-sheet-v2.png](images/design-sheet-v2.png), [stance-idle-v1.png](images/stance-idle-v1.png)
 
 ## 디자인 키워드
 
-도도함, 절제된 검정, 숨은 호랑이, 어른스러운 매력
+고고함, 날카로움, 조용한 도발, 묵직한 몸, 보스의 카리스마
 
 ## 실루엣과 체형
 
-- 실루엣의 특징: 어깨에 걸친 하오리와 넓은 하카마가 만드는 큰 삼각형, 그 안의 가는 허리
-- 키와 체형: 큰 키, 풍만한 가슴과 골반, 잘록한 허리, 긴 다리의 모래시계형 성인 체형. 어깨는 넓고 팔은 탄탄하되 근육을 부풀리지 않는다. 약 7.2등신
-- 기본 자세: 낮고 넓게 버틴 가라데 자세. 자세한 내용은 `3-animation.md`
+- 실루엣의 특징: 어깨에 걸친 롱코트의 큰 삼각형, 그 안에서 넓게 버틴 두 다리, 붕대로 두툼해진 두 손
+- 키와 체형: 덩치가 있는 성인 체형. 넓은 어깨, 탄탄한 팔, 큰 가슴, 잡힌 허리, 넓은 골반과 굵은 허벅지. 근육은 울퉁불퉁하게 부풀리지 않는다. 약 6.4등신. 키는 약 178cm (키는 제안)
+- 기본 자세: 두 발을 벌리고 곧게 선다. 격투 자세는 TBD
 
 ## 얼굴과 표정
 
-- 인상: 눈꼬리가 올라간 반쯤 감긴 눈, 날카로운 눈썹, 옅은 화장
-- 대표 표정: 담뱃대를 문 무표정에 가까운 옅은 비웃음
-- 드물게 보이는 표정: 싸움이 즐거워 눈을 크게 뜬 웃음 (제안)
+- 인상: 끝이 올라간 가는 눈, 반쯤 내린 눈꺼풀, 곧고 날카로운 눈썹, 산호색 눈, 옅은 화장
+- 피부: 밝고 혈색 있는 피부색
+- 대표 표정: 고개를 조금 숙이고 상대를 똑바로 보는 무표정
+- 드물게 보이는 표정: 궁지에 몰려 피가 끓을 때 올라가는 입꼬리
 
 ## 의상과 소품
 
-- 머리: 허리까지 내려오는 검은 생머리. 안쪽 가닥은 호박색
-- 겉옷: 소매를 끼우지 않고 걸친 검은 하오리. 안감은 호랑이 무늬
-- 상의와 하의: 재색 민소매 높은 깃 상의, 옆트임이 있는 검은 하카마, 검은 각반, 굽 없는 짚신형 샌들
-- 손: 손목부터 손등까지 감은 흰 붕대
-- 허리: 넓은 진홍색 오비와 늘어진 띠, 금색 장식
-- 피어싱: 왼쪽 귀에만 스터드 2개와 작은 링 1개
-- 소품: 입에 문 긴 담뱃대
+- 머리: 한쪽으로 넘긴 긴 검은 생머리. 안쪽은 산호색
+- 겉옷: 소매를 끼우지 않고 걸친 검은 롱코트. 안감은 무늬 없는 산호색
+- 상의와 하의: 검은 민소매 터틀넥, 통 넓은 남색 정장 바지
+- 허리: 가라데 띠처럼 묶어 두 끝을 늘어뜨린 산호색 띠
+- 손: 주먹부터 팔뚝까지 감은 흰 붕대
+- 신발: 굽이 낮은 검은 구두
+- 귀걸이: 짚색 물방울 모양 고리
+- 소품: 입에 문 담배
+- 문신: 등에만 늑대 문신. 정면에서는 보이지 않는다. (제안)
 
 ## 색상
 
-| 역할 | 색상(HEX) | 쓰이는 곳 |
-|---|---|---|
-| 주색 | 먹색 #1D1B23 | 하오리, 하카마, 각반 |
-| 보조색 | 재색 #393643 | 상의 |
-| 강조색 | 호박 #D98F27 | 눈, 머리 안쪽, 하오리 안감 |
-| 포인트 | 진홍 #A3212B | 허리띠 |
+| 역할 | 팔레트 번호 | 밝은 면, 그늘(HEX) | 쓰이는 곳 | 넓이(%) |
+|---|---|---|---|---|
+| 주색 | 12 에보시 남색 | #363A67, #1C2542 | 바지 | 약 31 |
+| 보조색 | 6 두건 산호 | #D55766, #863B42 | 코트 안감, 허리띠, 머리 안쪽, 눈 | 약 10 |
+| 강조색 | 2 짚 | #B49A76, #726258 | 귀걸이 | 1 미만 |
+| 세지 않는 색 | - | 검정, 피부색, 흰색 | 코트, 상의, 머리, 구두, 외곽선, 피부, 붕대, 담배 | 나머지 |
 
 ## 상징 요소
 
-- 호랑이: 이름의 虎, 세로 동공의 호박색 눈, 하오리 안감의 무늬, 호랑이의 턱처럼 벌린 앞손
-- 담뱃대: 여유의 표시. 담뱃대가 입에서 떨어지는 순간이 진심이 되는 순간이다. (제안)
+- 걸친 코트: 가만히 서면 검정, 움직이면 안감의 산호색이 드러난다. 상대를 붙잡는 순간 어깨에서 떨어진다. (제안)
+- 붕대 감은 손: 한번 붙잡으면 놓지 않는 손 (제안)
+- 담배: 이기면 손으로 빼며 "나쁘지 않네."라고 말한다.
 
 ## 성격과의 연결
 
 | 디자인 선택 | 근거가 되는 성격 |
 |---|---|
-| 겉은 검정, 안감은 호랑이 무늬 | 숨기려 해도 움직이면 드러나는 태생 |
-| 소매를 끼우지 않은 하오리 | 상대를 앞에 두고도 서두르지 않는 여유 |
-| 반쯤 감긴 눈 | 상대를 쉽게 인정하지 않는 도도함 |
-| 허리까지 내려오는 곧은 장발 | 꾸미지 않아도 드러나는 기품과 위압감 |
-| 진홍색 허리띠 | 겉으로 드러내지 않는 싸움에 대한 열기 |
-| 한쪽 귀에만 있는 피어싱 | 과시하지 않는 작은 반항 |
-| 붕대를 감은 맨손 | 무기 없이 제 손으로 끝내는 고집 |
-| 넓은 하카마와 굽 없는 신발 | 물러서지 않고 버티는 묵직함 |
+| 겉은 검정, 안감은 산호색 | 조용한 겉모습 안에서 강자를 만나면 끓는 피 |
+| 소매를 끼우지 않은 코트 | 서두르지 않고 조용히 도발하는 여유 |
+| 날카로운 앞머리, 눈매, 코트 깃 | 고고하고 날카로운 늑대의 기질 |
+| 덩치 있는 몸과 넓게 디딘 발 | 싸움을 피하지 않는 태도, 보스의 피에서 오는 위압감 |
+| 붕대로 두툼해진 손 | 놓아주는 법을 모르는 소유욕, 붙잡는 기술 |
+| 통 넓은 정장 바지와 산호색 띠 | 보스의 딸이라는 출신과 극진 가라데 |
 
 ## 피해야 할 요소
 
-- 온몸의 장신구나 과한 피어싱
-- 프로토타입의 수둔 시노비와 겹치는 요소: 높이 묶은 머리, 붉은 테두리의 검은 옷, 뒤로 날리는 붉은 천
-- 겉감까지 드러난 호랑이 무늬: 숨은 것이 드러나는 효과가 사라진다.
+- 늑대 귀, 꼬리, 털가죽처럼 기질을 그대로 옮긴 장식
+- 호랑이 무늬를 비롯한 동물 무늬
+- 온몸의 장신구
+- 색감 참고작 인물의 앞머리, 초커, 가죽 재킷, 밝은 부츠
 - 단발, 붉은 입술, 입가의 점: v1에서 술집 마담처럼 보인다는 의견이 있었다.
 - 참고 이미지 속 캐릭터의 머리 모양과 의상 조합을 그대로 옮기는 것
 
 ## 이미지 프롬프트
 
-Anima로 생성한다. 방법은 `references/image-generation.md`에 있다. 이전 현대풍 프롬프트는 `images/candidates/prompt-test-b.txt`에 있다.
+ComfyUI와 Anima로 생성한다. 방법은 `references/image-generation.md`에 있다.
 
-**기본 자세** (시드 2001, 896x1088, 26스텝)
+| 그림 | 프롬프트 |
+|---|---|
+| 정면 | [prompt-v5-front.txt](images/candidates/prompt-v5-front.txt), 시드 2002. 뽑은 뒤 가슴 폭을 키우고 색을 보정했다. |
+| 후면, 좌측, 우측, 대기 자세 | TBD. v3 프롬프트는 이전 의상 기준이라 쓰지 않는다. |
 
-> masterpiece, best quality, newest, safe, 1girl, solo, mature female, beautiful face, tall, curvy, hourglass figure, narrow waist, full body, (from side:1.3), facing right, profile, (fighting stance:1.6), (wide stance:1.4), (bent knees:1.4), karate, (bent elbow:1.3), open hand raised in front of chest, claw pose, other hand clenched fist at waist, (very long hair:1.4), waist-length hair, straight hair, hair flowing behind back, black hair, amber inner hair, colored inner hair, swept bangs, long sidelocks, amber eyes, slit pupils, half-closed eyes, tsurime, expressionless, kiseru in mouth, smoke, ear piercing, black haori draped over shoulders, haori with empty sleeves, tiger print lining, grey sleeveless high collar top, japanese clothes, wide red obi, hanging red sash, gold ornament, black hakama, side slit, black leg wraps, black tabi, flat sandals, bandaged hands, simple background, grey background. A single idle stance sprite for a 2D side-scrolling fighting game. A 27-year-old elegant and intimidating adult woman, the daughter of an outlaw boss in a war-torn feudal Japan, holds a low and rooted karate guard, waiting for an unseen opponent on the right. Her feet are planted wide apart and her knees are bent. Her front elbow is bent with the open hand held at chest height like a tiger's jaw, and her rear fist is chambered at her hip. A black haori rests on her shoulders with its sleeves hanging empty, and its lining shows an amber and black tiger stripe pattern. Thin outlines, clear cel shading, soft rim light.
+모델은 정확한 HEX를 지키지 못하므로, 뽑은 뒤 색을 팔레트 값으로 보정한다.
 
-**제외 태그**
+## 풀어야 할 문제
 
-> worst quality, low quality, artist name, blurry, jpeg artifacts, chromatic aberration, bad hands, extra fingers, extra arms, child, loli, short hair, bob cut, muscular female, bulky arms, outstretched arm, punching, floating object, thick white outline, nude, nsfw, text, watermark, multiple views
+- 네 방향 중 정면만 있다. 후면과 좌우측이 필요하다.
+- 상의가 완전히 검어서 몸의 입체감이 약하다.
+- 강조색인 짚색이 귀걸이에만 있어 거의 보이지 않는다. 넓힐 곳은 TBD
+- `3-animation.md`와 `character-sheet.md`는 이전 디자인을 기준으로 쓰여 있다.

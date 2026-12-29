@@ -1,10 +1,18 @@
 # 시안 이미지 생성 방법
 
-이 PC의 ComfyUI와 Anima로 생성한다. 장당 약 40초(832x1216, 36스텝, RTX 5060)이다.
+ComfyUI와 Anima로 생성한다. 설치 위치는 `C:\Tae\ComfyUI`다. 2026-12-29에 GTX 1060 6GB PC에 설치했고, 832x1216 한 장이 78초 걸렸다(모델을 처음 불러오는 시간 포함).
+
+- ComfyUI v0.50.0 포터블(cu126), 모델 `anima-turbo-v1.2`, 10단계, CFG 1
+- CFG 1에서는 제외 태그가 적용되지 않는다. 빼고 싶은 것은 프롬프트에 원하는 모습으로 바꿔 적는다.
+- 이전 시안(v1~v2 시기)은 RTX 5060 PC에서 36단계로 만들었다. 모델과 설정이 달라 같은 시드로도 같은 그림이 나오지 않는다.
 
 ## 서버 실행
 
-`C:\Tae\ComfyUI\app\ComfyUI_windows_portable\run_nvidia_gpu.bat`을 실행한다. 이 PC에서만 접속된다: http://127.0.0.1:8188
+```powershell
+Set-Location C:\Tae\ComfyUI\app\ComfyUI_windows_portable; .\python_embeded\python.exe -s ComfyUI\main.py --windows-standalone-build --listen 127.0.0.1 --disable-auto-launch
+```
+
+이 PC에서만 접속된다: http://127.0.0.1:8188
 
 ## 생성
 

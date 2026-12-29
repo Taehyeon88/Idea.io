@@ -11,9 +11,12 @@
 | 동작 | 핵심 포즈 | 리듬과 무게 | 드러나는 성격 |
 |---|---|---|---|
 | 대기 | TBD | TBD | TBD |
-| 이동 | TBD | TBD | TBD |
+| 달리기 | TBD | TBD | TBD |
 | 점프 | TBD | TBD | TBD |
 | 기본 공격 | TBD | TBD | TBD |
+| 띄우기 | TBD | TBD | TBD |
+| 공중 공격 | TBD | TBD | TBD |
+| 오의 | TBD | TBD | TBD |
 | 방어 | TBD | TBD | TBD |
 | 피격 | TBD | TBD | TBD |
 | 등장 | TBD | TBD | TBD |
