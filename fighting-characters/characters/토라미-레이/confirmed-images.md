@@ -26,4 +26,4 @@
 
 ### 대기 (기본 전투 자세)
 
-![대기](images/stance-taunt-v9.png)
+![대기](images/keypose-idle-v21.png)
