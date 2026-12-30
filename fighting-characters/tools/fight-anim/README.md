@@ -1,0 +1,27 @@
+# 격투 게임 화면 애니메이션 도구
+
+더미 3D 모델을 옆에서 보는 격투 게임 화면에 세우고, 동작을 만들고, 영상으로 뽑는 Blender 스크립트다. Blender 5.3에서 확인했다.
+
+| 파일 | 하는 일 |
+|---|---|
+| `scene.py` | 카메라, 바닥, 회색 상대, 조명, 실루엣 화면 |
+| `rigkit.py` | 골반, 몸통, 손발을 위치와 방향으로 지정해 키를 넣는 함수 |
+| `stance.py` | 확정된 대기 자세. 모든 동작이 여기서 시작하고 돌아온다. |
+| `build_idle.py` | 토라미 레이의 대기(호흡) |
+| `build_punch.py` | 토라미 레이의 정권과 상대의 반응. 새 동작의 본보기 |
+| `finish_ui.py` | 열었을 때 나오는 화면을 정리해 저장한다. 창이 잠깐 뜬다. |
+| `check.py` | 관절이 튀는 곳, 손발이 목표에서 벗어난 곳, 반복 이음새를 찾는다. |
+| `shots.py`, `video.py` | 프레임 렌더와 MP4 |
+
+```bash
+blender -b --factory-startup 더미.blend -P build_punch.py -- 결과.blend
+blender --factory-startup 결과.blend -P finish_ui.py
+blender -b --factory-startup 결과.blend -P check.py
+blender -b --factory-startup 결과.blend -P shots.py -- 임시/color color
+blender -b --factory-startup 결과.blend -P shots.py -- 임시/silhouette silhouette
+blender -b --factory-startup -P video.py -- 결과.mp4 임시/color:2:1:1 임시/color:1:4:1 임시/silhouette:1:1:1
+```
+
+`video.py`의 숫자는 순서대로 반복 횟수, 느리게 하는 배수, 그림을 끊는 간격이다.
+
+**`build_*.py`를 다시 실행하면 블렌더에서 손으로 고친 내용이 사라진다.** 그래서 결과 파일이 이미 있으면 멈추고, `--force`를 붙여야 덮어쓴다. 손으로 고친 뒤 영상만 새로 뽑을 때는 `shots.py`부터 실행한다.
