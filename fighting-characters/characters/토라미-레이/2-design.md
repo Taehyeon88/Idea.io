@@ -6,7 +6,7 @@
 
 **네 방향 확정 시안:** [design-turnaround-v8.png](images/design-turnaround-v8.png). 왼쪽부터 정면, 좌측, 우측, 후면이며 머리 끝에서 발끝까지의 높이를 정면에 맞췄다. 낱장은 [좌측](images/design-left-v8.png), [우측](images/design-right-v8.png), [후면](images/design-back-v8.png)이다.
 
-**기본 전투 자세 확정 시안:** [stance-taunt-v9.png](images/stance-taunt-v9.png). 고르지 않은 정석 자세는 [stance-guard-v9.png](images/stance-guard-v9.png), 전체 후보는 [v9-stance-compare.png](images/candidates/v9-stance-compare.png)에 있다.
+**대기(기본 전투 자세) 확정 시안:** [keypose-idle-v21.png](images/keypose-idle-v21.png). 실루엣은 [keypose-idle-v21-check.png](images/keypose-idle-v21-check.png)에 있다. 이전 안인 [stance-taunt-v9.png](images/stance-taunt-v9.png)와 [stance-guard-v9.png](images/stance-guard-v9.png)는 쓰지 않는다.
 
 - 색감 참고: 만화 「スーパーの裏でヤニ吸うふたり」(地主) 1권 표지. 가라앉은 남청, 자주빛 붉은색, 크림색 빛의 톤만 참고하고 인물과 의상은 옮기지 않는다.
 - 고르지 않은 후보: [v5-front-compare.png](images/candidates/v5-front-compare.png), 체형을 더 키운 [v6-front-compare.png](images/candidates/v6-front-compare.png)
@@ -20,7 +20,7 @@
 
 - 실루엣의 특징: 어깨에 걸친 롱코트의 큰 삼각형, 그 안에서 넓게 버틴 두 다리, 붕대로 두툼해진 두 손
 - 키와 체형: 덩치가 있는 성인 체형. 넓은 어깨, 탄탄한 팔, 큰 가슴, 잡힌 허리, 넓은 골반과 굵은 허벅지. 근육은 울퉁불퉁하게 부풀리지 않는다. 약 6.4등신. 키는 약 178cm (키는 제안)
-- 기본 자세: 두 발을 벌리고 곧게 선다. 전투 자세는 다리를 조금만 벌리고, 두 팔을 내린 채 주먹만 가볍게 쥔다.
+- 기본 자세: 두 발을 벌리고 곧게 선다. 전투 자세는 앞무릎을 굽히고 허리를 편 채, 고개만 숙이고 두 주먹을 가슴 앞에 세운다.
 
 ## 얼굴과 표정
 
@@ -86,7 +86,7 @@ ComfyUI와 Anima로 생성한다. 방법은 `references/image-generation.md`에 
 | 후면 | [prompt-v7-back.txt](images/candidates/prompt-v7-back.txt), 시드 2002 |
 | 좌측 | [prompt-v7-left.txt](images/candidates/prompt-v7-left.txt), 시드 2003. 소매 단추를 지웠다. |
 | 우측 | [prompt-v7-right.txt](images/candidates/prompt-v7-right.txt), 시드 2002 |
-| 기본 전투 자세 | [prompt-v9-taunt.txt](images/candidates/prompt-v9-taunt.txt), 시드 4000. 머리는 [prompt-v9-guard.txt](images/candidates/prompt-v9-guard.txt), 시드 4000에서 옮겼다. |
+| 대기 (확정) | 바탕은 [prompt-v16-idle.txt](images/candidates/prompt-v16-idle.txt)로 뽑은 [v16-idle-a.png](images/candidates/v16-idle-a.png). 얼굴과 구두는 확정한 우측 그림에서 옮기고, 두 팔은 극진 가라데 사진의 자세를 바탕으로, 확정한 좌우측 그림의 선과 붕대에 맞춰 새로 그렸다. |
 | 달리기 (제안) | [prompt-v11-run.txt](images/candidates/prompt-v11-run.txt), 시드 5300, 1024x1024. 띠는 따로 그려 넣었다. |
 | 방어 (제안) | [prompt-v12-block.txt](images/candidates/prompt-v12-block.txt), 시드 5302, 1024x1024. 잘린 코트 끝과 안감은 이어 그렸다. |
 | 기본 공격 (제안) | [prompt-v11-punch.txt](images/candidates/prompt-v11-punch.txt), 시드 5100, 1216x896. 띠는 무늬를 없애고 다시 그렸다. |
@@ -99,6 +99,5 @@ ComfyUI와 Anima로 생성한다. 방법은 `references/image-generation.md`에 
 
 - 후면의 코트 밑단이 둥글고 뒤트임이 있어 정면과 다르다.
 - 좌우측은 발 간격이 정면보다 좁다.
-- 전투 자세는 턱을 들고 내려다보는 느낌이 약하다. 검게 칠하면 그냥 서 있는 모습에 가깝다.
 - 상의가 완전히 검어서 몸의 입체감이 약하다.
 - 강조색인 짚색이 귀걸이에만 있어 거의 보이지 않는다. 넓힐 곳은 TBD
