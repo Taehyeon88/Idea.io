@@ -12,6 +12,10 @@
 - 고르지 않은 후보: [v5-front-compare.png](images/candidates/v5-front-compare.png), 체형을 더 키운 [v6-front-compare.png](images/candidates/v6-front-compare.png)
 - 쓰지 않는 이전 시안: [design-sheet-v2.png](images/design-sheet-v2.png), [stance-idle-v1.png](images/stance-idle-v1.png)
 
+**3D 모델의 기준 그림 (확정):** 몸, 코트, 바지는 대기 키포즈 [keypose-idle-v21.png](images/keypose-idle-v21.png), 얼굴은 정면 [design-front-v5.png](images/design-front-v5.png)을 따른다. 두 그림이 서로 다른 곳은 이 기준으로 정한다.
+
+**3D용 참고 그림 (제안):** 코트를 걷은 [운동복 전신](images/ref-body-v1.png), [민머리 두상](images/ref-head-v1.png). 가려진 부분은 지어낸 것이다. 3D 모델은 [model/README.md](model/README.md)에 있다.
+
 ## 디자인 키워드
 
 고고함, 날카로움, 조용한 도발, 묵직한 몸, 보스의 카리스마
@@ -87,6 +91,7 @@ ComfyUI와 Anima로 생성한다. 방법은 `references/image-generation.md`에 
 | 좌측 | [prompt-v7-left.txt](images/candidates/prompt-v7-left.txt), 시드 2003. 소매 단추를 지웠다. |
 | 우측 | [prompt-v7-right.txt](images/candidates/prompt-v7-right.txt), 시드 2002 |
 | 대기 (확정) | 바탕은 [prompt-v16-idle.txt](images/candidates/prompt-v16-idle.txt)로 뽑은 [v16-idle-a.png](images/candidates/v16-idle-a.png). 얼굴과 구두는 확정한 우측 그림에서 옮기고, 두 팔은 극진 가라데 사진의 자세를 바탕으로, 확정한 좌우측 그림의 선과 붕대에 맞춰 새로 그렸다. |
+| 운동복 전신, 민머리 두상 (제안) | [prompt-ref-body-v1.txt](images/candidates/prompt-ref-body-v1.txt) 시드 3, [prompt-ref-head-v1.txt](images/candidates/prompt-ref-head-v1.txt) 시드 1. 확정 정면을 고친 밑그림([전신](images/candidates/ref-body-v1-rough.png), [두상](images/candidates/ref-head-v1-rough.png)) 위에 세기 0.5로 다시 그렸다. |
 | 달리기 (제안) | [prompt-v11-run.txt](images/candidates/prompt-v11-run.txt), 시드 5300, 1024x1024. 띠는 따로 그려 넣었다. |
 | 방어 (제안) | [prompt-v12-block.txt](images/candidates/prompt-v12-block.txt), 시드 5302, 1024x1024. 잘린 코트 끝과 안감은 이어 그렸다. |
 | 기본 공격 (제안) | [prompt-v11-punch.txt](images/candidates/prompt-v11-punch.txt), 시드 5100, 1216x896. 띠는 무늬를 없애고 다시 그렸다. |

@@ -18,7 +18,7 @@ def masks(v,s,names,aw,aws,o):
     side=(.43-aws)*.16; c2=cut-x; h=np.clip(.5+.5*(side-c2)/.030,0,1); body=side*(1-h)+c2*h-.030*h*(1-h)   # smooth union -> round armhole
     top=np.minimum(body,np.minimum(z-o['waist_z'],(o['collar_z']+.36*(y+.030))-z))
     pants=np.minimum(o['waist_z']-z,z-o['pants_hem_z']); pants=np.where(aw>.5,-.01,pants)
-    t=f['arm_t']; wrap=np.where((aw>.5),(t-.30)*.25,-.01) if o['wraps'] else np.full(len(t),-.01)
+    t=f['arm_t']; wrap=np.where((aw>.5),(t-o.get('wrap_from',.30))*.25,-.01) if o['wraps'] else np.full(len(t),-.01)
     if o['sleeve'] is not None:      # 0 = shoulder, 1 = elbow, 2 = wrist
         a,b=f['sh'],H[ix['forearm.L']]; ax=b-a; L=np.linalg.norm(ax); u=((q-a)@(ax/L))/L; u=np.where(t>0,1+t,np.minimum(u,1)); e=(o['sleeve']-u)*.25
         top=np.minimum(np.where(aws>.12,e,.05),np.minimum(np.where(aw>.5,.05,z-o['waist_z']),o['collar_z']+.36*(y+.030)-z))

@@ -1,0 +1,83 @@
+"""Blender: hand a finished character to the Unity project, with the drawing information the plain FBX drops.
+
+model:  blender -b --factory-startup <이름>.blend -P export_unity.py -- model <Assets/Characters/이름>
+clip:   blender -b --factory-startup <이름>-idle-model.blend -P export_unity.py -- clip <Assets/Characters/이름>
+
+vertex colour  R = light bias (.5 normal, 1 always lit, 0 always shaded), G = outline width / 8 mm, B = 1 on drawn lines
+an optional 'shade_bias' point attribute moves the shadow edge of any part (-1.9 .. 1.9, larger = lighter)
+look.json in the target folder is written by hand and says how the colours differ from the Blender file"""
+import bpy, json, os, runpy, sys, tempfile
+from pathlib import Path
+import numpy as np
+sys.dont_write_bytecode = True; mode, out = sys.argv[-2:]; out = Path(out).resolve(); rig = bpy.data.objects['Rig']; ROOT = Path(__file__).resolve().parents[2]; MAXW = .008
+FBX = dict(use_selection=True, add_leaf_bones=False, use_armature_deform_only=True, apply_scale_options='FBX_SCALE_ALL', use_mesh_modifiers=True, mesh_smooth_type='OFF', colors_type='LINEAR', prioritize_active_color=True)
+name = bpy.path.basename(bpy.data.filepath).removesuffix('.blend')
+if bpy.context.mode != 'OBJECT': bpy.ops.object.mode_set(mode='OBJECT')
+
+
+def pick(*obs):
+    bpy.ops.object.select_all(action='DESELECT')
+    for o in obs: o.hide_set(False); o.hide_viewport = False; o.select_set(True)
+    bpy.context.view_layer.objects.active = obs[0]
+
+
+if mode == 'clip':
+    a = rig.animation_data.action; sc = bpy.context.scene; loop = 'idle' in name; end = int(round(a.frame_range[1])); sc.frame_start, sc.frame_end = 1, end
+    for o in bpy.data.objects:
+        if o.type == 'MESH': o.hide_viewport = True
+    pick(rig); f = out / f'{name.removesuffix("-model")}.fbx'
+    bpy.ops.export_scene.fbx(filepath=str(f), **{**FBX, 'object_types': {'ARMATURE'}}, bake_anim=True, bake_anim_use_all_actions=False, bake_anim_use_nla_strips=False, bake_anim_force_startend_keying=True, bake_anim_simplify_factor=0)
+    print('CLIP', f.name, end, 'frames', sc.render.fps, 'fps'); sys.exit()
+
+# ---------------------------------------------------------------- poses, before the controls go
+look = json.loads((out / 'look.json').read_text(encoding='utf-8')); hx = lambda c: '#' + ''.join('%02X' % round(255 * (12.92 * x if x <= .0031308 else 1.055 * x ** (1 / 2.4) - .055)) for x in c[:3])
+parts = [o for o in bpy.data.objects if o.type == 'MESH' and o.parent == rig]; mats, line = {}, {}; views = [dict(name=o.name, view=o['view']) for o in parts if o.get('view')]      # which parts belong to which view
+for o in parts: o.hide_viewport = o.hide_render = False
+for m in bpy.data.materials:
+    g = m.node_tree and next((n for n in m.node_tree.nodes if n.type == 'GROUP' and n.node_tree.name == 'Toon_Light'), None); mx = m.node_tree and next((n for n in m.node_tree.nodes if n.type == 'MIX'), None)
+    if g and mx and m.name != 'Outline': a, b = [s for s in mx.inputs if s.type == 'RGBA']; mats[m.name] = dict(name=m.name, light=hx(b.default_value), shade=hx(a.default_value), threshold=round(g.inputs[0].default_value, 4))
+d = next(n for n in bpy.data.node_groups['Toon_Light'].nodes if n.name == 'Light_Direction').inputs[1].default_value; sun = dict(x=-d[0], y=d[2], z=-d[1])      # Blender (x, y, z), facing -y  ->  Unity (-x, z, -y), facing +z
+
+# ---------------------------------------------------------------- the two body pictures, in the drawing's exact colours
+rgb = lambda h: np.array([int(h[i:i + 2], 16) / 255 for i in (1, 3, 5)], np.float32); src = np.array([rgb(k) for k in look['paint']]); dl, ds = [np.array([rgb(v[i]) for v in look['paint'].values()]) for i in (0, 1)]
+im = next(i for i in bpy.data.images if i.name.startswith('body_color')); n = im.size[0]; a = np.empty(n * n * 4, np.float32); im.pixels.foreach_get(a); a = a.reshape(-1, 4); ix = np.concatenate([((a[i:i + (1 << 19), None, :3] - src) ** 2).sum(2).argmin(1) for i in range(0, len(a), 1 << 19)])
+box = lambda q, r: (lambda c: (c[2 * r + 1:, 2 * r + 1:] - c[:-2 * r - 1, 2 * r + 1:] - c[2 * r + 1:, :-2 * r - 1] + c[:-2 * r - 1, :-2 * r - 1]) / (2 * r + 1) ** 2)(np.pad(np.pad(q.astype(np.float64), r).cumsum(0).cumsum(1), ((1, 0), (1, 0))))
+if look.get('drawn'):      # bandage lines: ink them thicker and smoother. blended pixels at any other edge are not lines
+    keys = list(look['paint']); j, w = keys.index(look['drawn']), keys.index(look['drawn_on']); dk = keys.index(look['dark']); I = ix.reshape(n, n); near = box(I == w, 6) > .3; q = (a[:, :3].mean(1).reshape(n, n) < look['drawn_dark']) & near & (box((I == dk) & (box(I == w, 1) < .1), 3) < .15); I[(box(I == w, 2) > .15) & near & (I != j)] = w; I[I == j] = w; I[box(box(q, 2), 2) > look['drawn_edge']] = j
+    print('picture', n)
+for k, t in (('light', dl), ('shade', ds)): b = a.copy(); b[:, :3] = t[ix]; b[:, 3] = 1; q = bpy.data.images.new('u_' + k, n, n); q.pixels.foreach_set(b.ravel()); q.filepath_raw = str(out / f'body_{k}.png'); q.file_format = 'PNG'; q.save()
+
+# ---------------------------------------------------------------- keep per-vertex drawing data through the modifiers
+for o in parts:
+    k = o.modifiers.get('Outline'); line[o.name] = k.thickness if k else 0; g = o.vertex_groups.get('Outline_Width'); w = o.data.attributes.new('ink_width', 'FLOAT', 'POINT')
+    w.data.foreach_set('value', [next((x.weight for x in v.groups if g and x.group == g.index), 1.) for v in o.data.vertices])
+    if o.name == 'Body':
+        hd = o.vertex_groups['head'].index; w = o.data.attributes.new('head_w', 'FLOAT', 'POINT'); w.data.foreach_set('value', [next((x.weight for x in v.groups if x.group == hd), 0.) for v in o.data.vertices])
+    if k: o.modifiers.remove(k)
+    if 'Outline' in o.data.materials: o.data.materials.pop(index=o.data.materials.find('Outline'))
+    if g: o.vertex_groups.remove(g)
+o = bpy.data.objects['Body']; bpy.context.view_layer.objects.active = o; bpy.ops.object.modifier_apply(modifier='Covered'); o.vertex_groups.remove(o.vertex_groups['Covered'])
+with tempfile.TemporaryDirectory() as t: argv = sys.argv; sys.argv = ['', t, 'x']; runpy.run_path(str(ROOT / '.claude/skills/dummy-3d-model/scripts/export.py')); sys.argv = argv      # bakes modifiers, cleans weights to 4 influences
+
+lin = look.get('linings', {}); wide = look.get('line_scale', {}); extra = look.get('line_width', {})
+for o in parts:
+    me = o.data; nl = len(me.loops); vi = np.empty(nl, int); me.loops.foreach_get('vertex_index', vi); co = np.empty(len(me.vertices) * 3); me.vertices.foreach_get('co', co); co = co.reshape(-1, 3)
+    get = lambda k: (lambda z: (me.attributes[k].data.foreach_get('value', z), z)[1])(np.empty(len(me.vertices))); R = np.full(nl, .5); G = get('ink_width')[vi] * extra.get(o.name, line[o.name] * wide.get(o.name, wide['*'])) / MAXW; mi = np.concatenate([[p.material_index] * p.loop_total for p in me.polygons]); mn = [m.name for m in me.materials]
+    if o.name == 'Body':
+        f = get('face_light'); r = np.where(f < -.5, 0, .5 + .5 * np.clip(get('head_w') * 1.5 - .25, 0, 1)); e = np.array([x.vertices[:] for x in me.edges]); dg = np.maximum(np.bincount(e.ravel(), minlength=len(r)), 1)
+        for _ in range(look.get('face_smooth', 6)): r = .5 * r + .5 * (np.bincount(e[:, 0], r[e[:, 1]], len(r)) + np.bincount(e[:, 1], r[e[:, 0]], len(r))) / dg      # a soft field gives a clean shadow edge
+        R = r[vi]
+    if 'shade_bias' in me.attributes: R = .5 + np.clip(get('shade_bias')[vi], -1.9, 1.9) / 4      # painted correction, added to the light. still answers to it
+    for i, m in enumerate(mn):
+        if m in lin.get(o.name, {}): s = lin[o.name][m]; p = co[vi]; q = np.clip(.5 + (s['z'] + s['slope'] * p[:, 0] - p[:, 2]) / s['soft'], 0, 1); R = np.where(mi == i, q, R)
+    B = np.isin(mi, [i for i, m in enumerate(mn) if m in ('Lines', 'Edge_Line')]) * 1.; G = np.where(np.isin(mi, [i for i, m in enumerate(mn) if m == 'Edge_Line']), 0, G)
+    for c in list(me.color_attributes): me.color_attributes.remove(c)
+    c = me.color_attributes.new('Ink', 'FLOAT_COLOR', 'CORNER'); c.data.foreach_set('color', np.stack([R, np.clip(G, 0, 1), B, np.ones(nl)], 1).astype(np.float32).ravel()); me.color_attributes.active_color = c
+json.dump(dict(sun=sun, body='Body', materials=list(mats.values()), views=views), open(out / 'toon.json', 'w', encoding='utf-8'), indent=1)
+pick(rig, *parts); rig.animation_data.action = None; rig.data.pose_position = 'REST'; bpy.context.view_layer.update()
+bpy.ops.export_scene.fbx(filepath=str(out / f'{name}.fbx'), **FBX, object_types={'ARMATURE', 'MESH'}, bake_anim=False, path_mode='STRIP')
+rig.data.pose_position = 'POSE'; pick(rig); rig.animation_data_create()
+for a in [a for a in bpy.data.actions if a.name[:2].isdigit()]:
+    rig.animation_data.action = a; rig.animation_data.action_slot = a.slots[0]; bpy.context.scene.frame_start, bpy.context.scene.frame_end = 1, 2
+    bpy.ops.export_scene.fbx(filepath=str(out / 'poses' / f'{a.name[3:]}.fbx'), **{**FBX, 'object_types': {'ARMATURE'}}, bake_anim=True, bake_anim_use_all_actions=False, bake_anim_use_nla_strips=False, bake_anim_simplify_factor=0)
+print('MODEL', len(parts), 'parts', len(mats), 'materials')

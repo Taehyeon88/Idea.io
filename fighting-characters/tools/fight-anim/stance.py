@@ -1,22 +1,29 @@
-"""Torami Rei's confirmed fighting stance (keypose-idle-v21). every clip starts from and returns to it"""
+"""Torami Rei's confirmed fighting stance, joint by joint over keypose-idle-v21. every clip starts from and returns to it.
+the drawn lines of the model (model/match) assume this pose: run match/run.py again after changing it"""
 from rigkit import euler
 
-BOW = 15        # how far the head is lowered
+BOW, NECK, YAW = 15, -8, -6        # how far the head is lowered, the neck stays back while it bows, where it looks
+HIPS, TURN = (-.01, .0, .848), -14
 RANGE = -1.444  # where the opponent stands
+LEAD, REAR = ((.12, -.40), -14), ((-.13, .283), -38, 16)      # ball of the foot, yaw, heel
 
 
 def idle(c, f, dz=0.):
     """straight back, lowered shoulders, rear fist upright at the chest, lead fist out below the chin"""
-    c.hips(f, (-.01, -.02, .848 + dz), -34, 2); c.torso(f, -8, 2)
-    hands(c, f, dz)
-    c.turn('clavicle.R', f, euler()); c.turn('clavicle.L', f, euler())
+    c.hips(f, (HIPS[0], HIPS[1], HIPS[2] + dz), -34, 2); c.torso(f, TURN, 0)
+    hands(c, f, dz); shoulders(c, f)
+
+
+def shoulders(c, f, lift=0., ease=None):
+    """the lead shoulder reaches forward and hangs low"""
+    c.turn('clavicle.R', f, euler(0, 0, lift), ease); c.turn('clavicle.L', f, euler(-20, 0, 16 - lift), ease)
 
 
 def hands(c, f, dz=0., out=0.):
     c.hand('.R', f, (-.235, -.135 - out, 1.215 + dz), (.10, -.62, .78), (1, .1, .1)); c.pole('arm.R', f, (-.44, .30, .40))
-    c.hand('.L', f, (.05, -.435 - out, 1.255 + dz), (-.16, -.46, .87), (-1, -.1, 0)); c.pole('arm.L', f, (.30, -.22, .30))
+    c.hand('.L', f, (.03, -.385 - out, 1.195 + dz), (-.16, -.40, .90), (-1, -.1, 0)); c.pole('arm.L', f, (.15, -1.2, -.4))
 
 
 def feet(c, f):
-    c.foot('.L', f, (.12, -.46), -8); c.pole('leg.L', f, (.08, -1.1, .55))
-    c.foot('.R', f, (-.13, .29), -38, 16); c.pole('leg.R', f, (-.50, -.45, .45))
+    c.foot('.L', f, *LEAD); c.pole('leg.L', f, (.08, -1.1, .55))
+    c.foot('.R', f, *REAR); c.pole('leg.R', f, (-.50, -.45, .45))

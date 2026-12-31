@@ -12,6 +12,7 @@
 | `finish_ui.py` | 열었을 때 나오는 화면을 정리해 저장한다. 창이 잠깐 뜬다. |
 | `check.py` | 관절이 튀는 곳, 손발이 목표에서 벗어난 곳, 반복 이음새를 찾는다. |
 | `shots.py`, `video.py` | 프레임 렌더와 MP4 |
+| `dress_clip.py` | 실제 캐릭터 모델로 만든 동작에 코트, 머리, 띠의 흔들림을 굽는다. 옆모습용 부품을 켜고, 상대는 회색 더미로 되돌린다. |
 
 ```bash
 blender -b --factory-startup 더미.blend -P build_punch.py -- 결과.blend
@@ -20,6 +21,13 @@ blender -b --factory-startup 결과.blend -P check.py
 blender -b --factory-startup 결과.blend -P shots.py -- 임시/color color
 blender -b --factory-startup 결과.blend -P shots.py -- 임시/silhouette silhouette
 blender -b --factory-startup -P video.py -- 결과.mp4 임시/color:2:1:1 임시/color:1:4:1 임시/silhouette:1:1:1
+```
+
+실제 캐릭터 모델을 쓸 때는 더미 대신 `model/torami-rei.blend`로 같은 `build_*.py`를 실행한 뒤, 바로 이어서 흔들림을 굽는다. 반복 동작에는 `loop`를 붙인다. 몸의 키를 고친 뒤에도 이것만 다시 실행하면 된다.
+
+```bash
+blender -b --factory-startup torami-rei.blend -P build_idle.py -- 결과.blend
+blender -b --factory-startup 결과.blend -P dress_clip.py -- loop
 ```
 
 `video.py`의 숫자는 순서대로 반복 횟수, 느리게 하는 배수, 그림을 끊는 간격이다.

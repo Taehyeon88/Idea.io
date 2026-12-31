@@ -110,6 +110,7 @@ def eye(sg,x):
     hl=[eC*[sg,1,1]+(eR+.0006)*c]+[eC*[sg,1,1]+(eR+.0004)*c+.0021*(u*math.cos(t)+w*math.sin(t)*1.2) for t in np.linspace(0,2*math.pi,13)[:-1]]
     vs+=hl
     for j in range(12): fs.append([o,o+1+j,o+1+(j+1)%12]); mi.append(0)
+    q=math.radians(.75*spec['face']['eye_yaw'])*sg; c0=eC*[sg,1,1]; Rz=np.array([[math.cos(q),-math.sin(q),0],[math.sin(q),math.cos(q),0],[0,0,1]]); vs=[c0+Rz@(np.array(v)-c0) for v in vs]      # iris follows the lids outwards
     ob=mkhead('Eye'+x,vs,fs,[M['white'],M['iris'],M['iris_d'],M['black']]); ob.data.polygons.foreach_set('material_index',mi)
     ob.data.validate(); bm=bmesh.new(); bm.from_mesh(ob.data); bmesh.ops.recalc_face_normals(bm,faces=bm.faces); bm.to_mesh(ob.data); bm.free()
     rigid(ob,'eye'+x); skin(ob,0)

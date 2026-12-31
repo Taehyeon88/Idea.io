@@ -3,7 +3,7 @@ import bpy, sys
 from pathlib import Path
 sys.dont_write_bytecode = True; sys.path.insert(0, str(Path(__file__).resolve().parent))
 import scene
-from stance import idle, feet as idle_feet, BOW
+from stance import idle, feet as idle_feet, BOW, NECK, YAW, LEAD, REAR
 from rigkit import Clip, euler
 from mathutils import Vector
 
@@ -23,9 +23,9 @@ def rei():
         c.turn('clavicle.R', f, euler(-8), e); c.turn('clavicle.L', f, euler(0), e)
     for f, e in ((COIL, None), (GO - 1, IN)): c.hand('.L', f, (.03, -.565, 1.135), (-.14, -1, .24), (-.75, 0, -.65), e); c.pole('arm.L', f, (.45, -.35, .60), e)
     # lead foot steps in and lands before the fist arrives; the rear foot drives
-    idle_feet(c, COIL); c.foot('.L', GO - 2, (.12, -.46), -8, ease=SOFT); c.foot('.L', GO + 2, (.125, -.64), -8, lift=.035); c.foot('.L', HIT - 2, (.13, -.76), -8); c.foot('.L', HOLD, (.13, -.76), -8)
+    idle_feet(c, COIL); c.foot('.L', GO - 2, *LEAD, ease=SOFT); c.foot('.L', GO + 2, (.125, -.64), -8, lift=.035); c.foot('.L', HIT - 2, (.13, -.76), -8); c.foot('.L', HOLD, (.13, -.76), -8)
     c.pole('leg.L', GO - 2, (.08, -1.1, .55)); c.pole('leg.L', HIT - 2, (.16, -1.45, .55)); c.pole('leg.L', HOLD, (.16, -1.45, .55))
-    c.foot('.R', GO - 2, (-.13, .29), -38, 16, ease=SOFT); c.foot('.R', HIT - 2, (-.14, .095), -20, 32); c.foot('.R', HOLD, (-.14, .095), -20, 32)
+    c.foot('.R', GO - 2, *REAR, ease=SOFT); c.foot('.R', HIT - 2, (-.14, .095), -20, 32); c.foot('.R', HOLD, (-.14, .095), -20, 32)
     c.pole('leg.R', GO - 2, (-.50, -.45, .45)); c.pole('leg.R', HIT, (-.42, -.75, .30)); c.pole('leg.R', HOLD, (-.42, -.75, .30))
     # impact: pelvis arrives first, then the trunk, then the fist. after contact it digs one inch deeper and stops
     for f, d in ((HIT - 2, 0), (SINK, .03), (HOLD, .035)): c.hips(f, (-.01, -.33 - d, .755 - d * .4), 12, 5, ease=OUT if d == 0 else SOFT)
@@ -34,13 +34,13 @@ def rei():
         c.hand('.R', f, (-.07, -1.055 - y, 1.175), (.06, -1, .07), (.12, 0, -1)); c.pole('arm.R', f, (-.62, -.62, .85)); c.turn('clavicle.R', f, euler(16)); c.turn('clavicle.L', f, euler(8))
     for f in (HIT - 1, HOLD): c.hand('.L', f, (.215, -.31, .93), (-.10, -1, .05), (-.4, 0, .9)); c.pole('arm.L', f, (.45, .55, 1.0))
     # recovery: unhurried, the weight comes back before the hands
-    c.foot('.L', HOLD + 5, (.13, -.76), -8); c.foot('.L', HOLD + 14, (.125, -.60), -8, lift=.03); c.foot('.L', HOLD + 22, (.12, -.46), -8)
-    c.pole('leg.L', HOLD + 22, (.08, -1.1, .55)); c.foot('.R', HOLD + 18, (-.13, .29), -38, 16); c.pole('leg.R', HOLD + 18, (-.50, -.45, .45))
+    c.foot('.L', HOLD + 5, (.13, -.76), -8); c.foot('.L', HOLD + 14, (.125, -.60), -8, lift=.03); c.foot('.L', HOLD + 22, *LEAD)
+    c.pole('leg.L', HOLD + 22, (.08, -1.1, .55)); c.foot('.R', HOLD + 18, *REAR); c.pole('leg.R', HOLD + 18, (-.50, -.45, .45))
     c.hand('.R', HOLD + 13, (-.225, -.52, 1.13), (.06, -.85, .45), (.8, 0, -.5)); c.pole('arm.R', HOLD + 13, (-.55, .05, .60))
     c.hand('.L', HOLD + 14, (.13, -.42, 1.07), (-.08, -.8, .5), (-.9, 0, .3)); c.pole('arm.L', HOLD + 14, (.46, .0, .62))
     idle(c, BACK, -.004); idle_feet(c, BACK); idle(c, END); idle_feet(c, END)
     fr = [1, START, COIL, GO, GO + 2, GO + 4, HIT - 1, SINK, HOLD, HOLD + 10, HOLD + 20, BACK, END]; low = {1, START, BACK, END}
-    c.gaze(fr, -6, {f: BOW if f in low else 10 for f in fr}); return c
+    c.gaze(fr, YAW, {f: BOW if f in low else 10 for f in fr}, {f: NECK for f in low}); return c
 
 
 def reaction():

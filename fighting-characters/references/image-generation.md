@@ -6,6 +6,10 @@ ComfyUI와 Anima로 생성한다. 설치 위치는 `C:\Tae\ComfyUI`다. 2026-12-
 - CFG 1에서는 제외 태그가 적용되지 않는다. 빼고 싶은 것은 프롬프트에 원하는 모습으로 바꿔 적는다.
 - 이전 시안(v1~v2 시기)은 RTX 5060 PC에서 36단계로 만들었다. 모델과 설정이 달라 같은 시드로도 같은 그림이 나오지 않는다.
 
+## 부분만 다시 그리기
+
+밑그림이나 확정 그림을 넣고 그림체를 유지한 채 다시 그릴 때는 `character-3d-model` 스킬의 `scripts/anima.py`를 쓴다. 서버만 켜져 있으면 되고 ComfyUI의 위치와 상관없다. RTX 5060 Ti PC에는 `D:\Data\ComfyUI_windows_portable_nvidia\ComfyUI_windows_portable`에 같은 모델이 있다.
+
 ## 서버 실행
 
 ```powershell

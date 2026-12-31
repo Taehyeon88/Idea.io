@@ -1,0 +1,25 @@
+{
+ "paint": {
+  "#FDCFB0": ["#FCCDB0", "#E9AE90"],
+  "#E08F86": ["#E08F86", "#C9736C"],
+  "#1C1B21": ["#000000", "#000000"],
+  "#F1EFEC": ["#FFFFFF", "#C9C8CC"],
+  "#8E8A8C": ["#000000", "#000000"]
+ },
+ "dark": "#1C1B21", "drawn": "#8E8A8C", "drawn_on": "#F1EFEC", "drawn_dark": 0.8, "drawn_edge": 0.25, "face_smooth": 3,
+ "line_scale": {"*": 1.9, "Earring": 1.2, "Cigarette": 1.2, "Shoes": 1.3, "Hair_Bangs": 0.4, "Hair_Sides": 1.0, "Hair_Front": 1.0},
+ "line_width": {"Trouser_Lines": 0.0016, "Face_Lines": 0.0003},
+ "front_clips": ["Rest_APose", "Stance_Front", "Idle_Ready", "Stand_Arms_Down"],
+ "linings": {"Coat_Side": {"Coral": {"z": 0.37, "slope": -0.75, "soft": 0.03}}, "Coat": {"Coral": {"z": 0.70, "slope": -0.35, "soft": 0.05}}},
+ "materials": [
+  {"name": "Body", "light": "#FFFFFF", "shade": "#FFFFFF", "threshold": -0.8},
+  {"name": "Black", "light": "#000000", "shade": "#000000", "threshold": 0},
+  {"name": "Hair", "light": "#000000", "shade": "#000000", "threshold": 0},
+  {"name": "Navy", "light": "#363A67", "shade": "#1C2542", "threshold": -0.9},
+  {"name": "Skin", "light": "#FCCDB0", "shade": "#FCCDB0", "threshold": 0},
+  {"name": "Lines", "light": "#000000", "shade": "#000000", "threshold": 0},
+  {"name": "Edge_Line", "light": "#FFFFFF", "shade": "#FFFFFF", "threshold": 0},
+  {"name": "Eye_White", "light": "#FFFFFF", "shade": "#FFFFFF", "threshold": 0},
+  {"name": "Paper", "light": "#FFFFFF", "shade": "#C9C8CC", "threshold": -0.12}
+ ]
+}

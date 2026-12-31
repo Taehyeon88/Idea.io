@@ -60,7 +60,7 @@ def stance():
     reset(); 
     for s,g in(('.L',1),('.R',-1)):
         leg(s,(g*.245,.045,.088)); rot('foot'+s,(0,0,1),g*14)
-        shoulder(s,-3); aim('upper_arm'+s,(g*.17,.16,-1)); aim('forearm'+s,(g*.05,-.15,-1)); aim('hand'+s,(g*.0,-.12,-1)); fist(s)
+        shoulder(s,-3); aim('upper_arm'+s,(g*.24,.10,-1)); aim('forearm'+s,(g*.10,-.26,-1)); aim('hand'+s,(-g*.03,-.22,-1)); fist(s)
 def ready():
     """confirmed idle: narrow stance, body turned, chin slightly down"""
     reset(); move('hips',(0,0,-.012)); rot('hips',(0,0,1),24)
@@ -91,4 +91,4 @@ def reach():
 def stand():
     """turnaround pose: upright, arms down"""
     reset()
-    for s,g in(('.L',1),('.R',-1)): shoulder(s,-3); aim('upper_arm'+s,(g*.17,.16,-1)); aim('forearm'+s,(g*.05,-.15,-1)); aim('hand'+s,(0,-.12,-1)); fist(s)
+    for s,g in(('.L',1),('.R',-1)): shoulder(s,-3); aim('upper_arm'+s,(g*.24,.12,-1)); aim('forearm'+s,(g*.09,-.20,-1)); aim('hand'+s,(0,-.16,-1)); fist(s)

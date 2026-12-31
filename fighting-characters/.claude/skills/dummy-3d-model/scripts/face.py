@@ -8,7 +8,9 @@ def eye_shape(t,p):
     up=p['eye_up']*np.abs(s)**.80*(1-.10*c)+.0006*c; lo=-p['eye_low']*np.abs(s)**.95*(1+.22*c)
     z=np.where(s>=0,up,lo)+p['eye_tilt']*c+.0008*c*c
     return x,z
+def center(p): return EC*[p['eye_spacing'],1,1]
 def sculpt(co,p,fs,F,mir):
+    EC=center(p)
     r2=rings(2,fs,F)      # face set 2 = left eyelid and socket
     v=co.copy(); pass
     head=(co[:,2]>1.415)&((co[:,1]<-.055)|(co[:,2]>1.47))
@@ -36,6 +38,7 @@ def sculpt(co,p,fs,F,mir):
     t=np.r_[np.linspace(0,np.pi,ii+1),np.linspace(np.pi,2*np.pi,n-ii+1)[1:-1]]
     ex,ez=eye_shape(t,p); R=ER+.0012
     tgt=np.stack([EC[0]+ex,EC[1]-np.sqrt(np.maximum(R*R-ex**2-ez**2,0)),EC[2]+ez],1)
+    q=np.radians(p['eye_yaw']); o_=tgt-EC; tgt=EC+np.stack([o_[:,0]*np.cos(q)-o_[:,1]*np.sin(q),o_[:,0]*np.sin(q)+o_[:,1]*np.cos(q),o_[:,2]],1)      # wrap the outer corner backwards so the eye reads from the side
     dl=np.zeros_like(v); hd=np.zeros(len(v),bool)
     dl[r0]=tgt-v[r0]; hd[r0]=True
     m0=mir[r0]; dl[m0]=dl[r0]*[-1,1,1]; hd[m0]=True
