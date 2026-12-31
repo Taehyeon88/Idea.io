@@ -91,14 +91,16 @@ class Clip:
     def pole(s, limb, f, at, ease=None):
         b = s._n('pole_' + limb); s._key(b, f, s.rig.data.bones[b].matrix_local.inverted() @ s._v(at), None, ease)
 
-    def gaze(s, frames, yaw=0, pitch=0):
-        """hold the head on the target while the body turns under it. pitch may be a dict per frame"""
+    def gaze(s, frames, yaw=0, pitch=0, neck=None):
+        """hold the head on the target while the body turns under it. pitch may be a dict per frame.
+        neck: its own lean in degrees (number or dict), otherwise it shares the head's turn"""
         sc = bpy.context.scene; keep = {}
         for f in sorted(frames):
             sc.frame_set(f); up(); U = s.P['upper_chest']; body = U.matrix.to_3x3() @ U.bone.matrix_local.to_3x3().inverted()
             t = pitch[f] if isinstance(pitch, dict) else pitch
-            keep[f] = (body.inverted() @ s._r(euler(yaw, t))).to_quaternion()
-        for f, q in keep.items():
-            half = Quaternion().slerp(q, .45); rest = half.inverted() @ q
+            n = neck.get(f) if isinstance(neck, dict) else neck
+            keep[f] = (body.inverted() @ s._r(euler(yaw, t))).to_quaternion(), None if n is None else (body.inverted() @ s._r(euler(yaw - 10, n))).to_quaternion()
+        for f, (q, n) in keep.items():
+            half = n or Quaternion().slerp(q, .45); rest = half.inverted() @ q
             for b, r in (('neck', half), ('head', rest)):
                 M = s.rig.data.bones[b].matrix_local.to_3x3(); s._key(b, f, None, (M.inverted() @ r.to_matrix() @ M).to_quaternion())

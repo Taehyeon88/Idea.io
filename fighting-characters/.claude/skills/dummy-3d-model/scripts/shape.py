@@ -49,7 +49,7 @@ def linear(S):
         sg = np.array([-1, 1, 1.]) if n.endswith('.R') else np.ones(3); M, a, p = A[n[:-2] if n[-2] == '.' else n]
         f = lambda q: (((q * sg - a) @ M.T) + p) * sg
         v += W[:, i:i + 1] * f(co); hh[i] = f(H[i]); tt[i] = f(T[i])
-    dz = v[:, 2].min(); eye = (face.EC - A['head'][1]) * hs + A['head'][2]
+    dz = v[:, 2].min(); eye = (face.center(S['face']) - A['head'][1]) * hs + A['head'][2]
     print(f"{S['name']}: soles moved {-dz * 1000:.1f} mm to the floor")
     for q in (v, hh, tt): q[:, 2] -= dz
     eye[2] -= dz
@@ -105,7 +105,7 @@ i = names.index('head')
 # canonical height -> real height along the body, for the belt
 zs = [(0, 0)] + sorted((LR['head'][base[n]][2], LT['head'][base[n]][2]) for n in
                        ('foot', 'shin', 'thigh', 'hips', 'spine', 'chest', 'upper_chest', 'neck', 'head')) + [(vc[:, 2].max(), v[:, 2].max())]
-np.savez('s2.npz', v=v, vc=vc, W=LT['W'], E=E, torso=torso, head=LT['head'], tail=LT['tail'], headc=LR['head'],
+np.savez('s2.npz', v=v, vc=vc, W=LT['W'], E=E, torso=torso, head=LT['head'], tail=LT['tail'], headc=LR['head'], tailc=LR['tail'],
          eyeC=LT['eye'], eyeR=face.ER * SPEC['body']['head_scale'], rim=LT['rim'], dead=LT['dead'],
          head_k=SPEC['body']['head_scale'] / REF['body']['head_scale'], head_pivot=LT['head'][i], headc_pivot=LR['head'][i],
          zc=[a for a, _ in zs], zn=[b for _, b in zs],

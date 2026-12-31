@@ -1,0 +1,13 @@
+/Library/
+/Temp/
+/Obj/
+/Logs/
+/UserSettings/
+/Build/
+/Shots/
+*.csproj
+*.sln
+*.slnx
+.vs/
+.vscode/
+.idea/

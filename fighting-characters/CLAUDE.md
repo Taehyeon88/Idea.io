@@ -18,7 +18,9 @@
 - `characters/_roster.md`: 전체 캐릭터와 진행 현황
 - `templates/`: 문서 양식. `##` 제목은 자동 검사의 기준이므로 캐릭터 문서에서도 그대로 유지한다.
 - `references/`: 캐릭터 창작 템플릿(방향성과 아트 규격), 공통 아트 방향, 이미지 생성 방법
-- `tools/fight-anim/`: 더미 3D 모델로 격투 게임 화면의 애니메이션을 만드는 Blender 스크립트
+- `characters/<캐릭터명>/model/`: 3D 모델. `spec.json`(체형)과 `character.py`(머리, 의상)가 원본이고 나머지는 스킬이 다시 만든다.
+- `tools/fight-anim/`: 3D 모델로 격투 게임 화면의 애니메이션을 만드는 Blender 스크립트
+- `tools/unity-toon/`: 3D 모델을 유니티에서 그림처럼 보이게 하는 툰 셰이딩 시험 프로젝트
 
 ## 작업 원칙
 

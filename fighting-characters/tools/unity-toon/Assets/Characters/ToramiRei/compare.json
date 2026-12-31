@@ -1,0 +1,8 @@
+{
+ "views": [
+  {"name": "idle", "drawing": "../../../../../characters/토라미-레이/images/keypose-idle-v21.png", "shot": "torami-rei-idle|0|90|.842|1.8394|832|1216|0|-.0147", "note": "몸, 코트, 바지의 기준"},
+  {"name": "front", "drawing": "../../../../../characters/토라미-레이/images/design-front-v5.png", "shot": "Stance_Front|0|0|.93|1.95|620|620|0", "note": "얼굴의 기준"},
+  {"name": "left", "drawing": "../../../../../characters/토라미-레이/images/design-left-v8.png", "shot": "Stand_Arms_Down|0|-65|.93|1.95|620|620|0", "note": "참고"},
+  {"name": "back", "drawing": "../../../../../characters/토라미-레이/images/design-back-v8.png", "shot": "Stance_Front|0|180|.93|1.95|620|620|0", "note": "참고"}
+ ]
+}

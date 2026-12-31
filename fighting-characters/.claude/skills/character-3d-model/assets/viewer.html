@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>%%TITLE%% 3D</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;height:100%;overflow:hidden;background:#D5DCDC;color:#1B1A20;font:14px/1.4 "Malgun Gothic","Apple SD Gothic Neo",sans-serif}
+canvas{position:fixed;inset:0;display:block;touch-action:none;cursor:grab}canvas:active{cursor:grabbing}
+h1{position:fixed;left:20px;top:16px;margin:0;font-size:18px}#hint{position:fixed;left:20px;top:44px;color:#4d5557}
+#bar{position:fixed;left:0;right:0;bottom:0;padding:10px 16px;background:#f4f6f6;border-top:1px solid #b9c3c3;display:flex;flex-wrap:wrap;gap:8px 22px;align-items:center}
+.g{display:flex;flex-wrap:wrap;gap:4px;align-items:center}.g>span{margin-right:4px;color:#4d5557}
+button{font:inherit;padding:5px 10px;border:1px solid #b9c3c3;border-radius:5px;background:#fff;color:inherit;cursor:pointer}button:hover{border-color:#363A67}button[aria-pressed=true]{background:#363A67;border-color:#363A67;color:#fff}
+button:focus-visible,input:focus-visible{outline:2px solid #D55766;outline-offset:1px}input{accent-color:#363A67;width:130px}
+#msg{position:fixed;inset:0;display:grid;place-items:center;font-size:16px;pointer-events:none;text-align:center;padding:20px;white-space:pre-line}
+</style></head><body>
+<h1>%%TITLE%%</h1><div id="hint">끌기: 돌리기 · 휠: 확대 · 오른쪽 버튼으로 끌기: 이동</div><div id="msg">불러오는 중</div>
+<div id="bar"><div class="g" id="motion"><span>동작</span></div><div class="g" id="play"></div><div class="g" id="pose"><span>자세</span></div><div class="g" id="view"><span>시점</span></div><div class="g" id="show"><span>표시</span></div></div>
+<script>%%THREE%%</script>
+<script>const DATA=%%DATA%%;</script>
+<script>
+const $=s=>document.querySelector(s),b64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+const unzip=async s=>new Response(new Blob([b64(s)]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
+const CLIP={idle:'대기',punch:'정권'},POSE={Rest_APose:'기본',Stance_Front:'정면 서기',Idle_Ready:'전투 자세',Test_Punch:'지르기',Test_Squat_Guard:'낮은 방어',Test_Arms_Up:'팔 들기',Stand_Arms_Down:'차렷'},FRONT=['Rest_APose','Stance_Front','Idle_Ready','Stand_Arms_Down'];
+function btn(box,label,fn){const b=document.createElement('button');b.textContent=label;b.setAttribute('aria-pressed','false');b.onclick=()=>fn(b);$(box).append(b);return b}
+const only=(b,sel)=>{document.querySelectorAll(sel).forEach(x=>x.setAttribute('aria-pressed',x===b))};
+async function main(){
+ const R=new THREE.WebGLRenderer({antialias:true});R.setPixelRatio(Math.min(devicePixelRatio,2));document.body.prepend(R.domElement);
+ const scene=new THREE.Scene();scene.background=new THREE.Color('#D5DCDC');
+ const cam=new THREE.PerspectiveCamera(24,1,.05,60),ctl=new THREE.OrbitControls(cam,R.domElement);ctl.enableDamping=true;ctl.minDistance=.5;ctl.maxDistance=14;
+ const loader=new THREE.GLTFLoader(),T=DATA.toon,sun=new THREE.Vector3(...T.sun).normalize(),two={value:1};
+ const gl=await loader.parseAsync(await unzip(DATA.glb),''),root=gl.scene,J=gl.parser.json;
+ const pic=async s=>{const im=new Image();im.src='data:image/png;base64,'+s;await im.decode();const t=new THREE.Texture(im);t.flipY=false;t.colorSpace=THREE.SRGBColorSpace;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=8;t.needsUpdate=true;return t},tx=await pic(DATA.tex),st=await pic(DATA.shade);
+ const face=new Float32Array(await unzip(DATA.face)),ink=new Float32Array(await unzip(DATA.ink)),meshes=[],hulls=[],mats={};
+ root.traverse(o=>{if(o.isMesh)meshes.push(o)});
+ const shot=o=>J.nodes.find(n=>n.mesh===gl.parser.associations.get(o).meshes).name;
+ // the same two tones as the .blend: exact palette colours, no lamps
+ function toon(m){const k=m.name;if(mats[k])return mats[k];const c=T.mats[k];if(!c)return mats[k]=new THREE.MeshBasicMaterial({color:m.color,side:2});
+  const body=k==='Body',q=new THREE.MeshBasicMaterial({color:body?'#fff':c.light,map:body?tx:null,side:c.inner?0:2});
+  q.onBeforeCompile=s=>{Object.assign(s.uniforms,{sun:{value:sun},th:{value:c.t},dark:{value:new THREE.Color(c.shade)},dmap:{value:st},two});
+   s.vertexShader='varying vec3 vN;varying float vF;'+(body?'attribute float face;':'')+'\n'+s.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\nvN=mat3(modelMatrix)*objectNormal;vF='+(body?'face':'0.')+';');
+   s.fragmentShader='uniform vec3 sun,dark;uniform float th,two;uniform sampler2D dmap;varying vec3 vN;varying float vF;\n'+s.fragmentShader.replace('#include <map_fragment>','#include <map_fragment>\nfloat li=dot(normalize(vN)*(gl_FrontFacing?1.:-1.),sun);if(two>.5&&li<='+(body?'-.22-.42*vF':'th')+')diffuseColor.rgb='+(body?'texture2D(dmap,vMapUv).rgb':'dark')+';')};
+  q.customProgramCacheKey=()=>body?'body':'part';return mats[k]=q}
+ // outline: a slightly larger dark copy seen from behind. normals are averaged so hard edges do not split
+ const by={};for(const o of meshes)(by[shot(o)]??=[]).push(o);
+ const parts=[];for(const [name,os] of Object.entries(by)){const sum=new Map(),key=(p,i)=>[p.getX(i),p.getY(i),p.getZ(i)].map(x=>Math.round(x*2e4)).join();
+  if(name in T.line){for(const o of os){const p=o.geometry.attributes.position,n=o.geometry.attributes.normal,seen=new Set();for(let i=0;i<p.count;i++){const k=key(p,i),s=[n.getX(i),n.getY(i),n.getZ(i)],u=k+'|'+s.map(x=>x.toFixed(2));if(seen.has(u))continue;seen.add(u);const a=sum.get(k)||[0,0,0];sum.set(k,a.map((x,j)=>x+s[j]))}}}
+  for(const o of os){const g=o.geometry,p=g.attributes.position;o.frustumCulled=false;if(name==='Body')g.setAttribute('face',new THREE.BufferAttribute(face,1));
+   if(name in T.line){const a=new Float32Array(p.count*3);for(let i=0;i<p.count;i++){const s=sum.get(key(p,i)),l=(Math.hypot(...s)||1)/(name==='Body'?ink[i]:1);for(let j=0;j<3;j++)a[i*3+j]=s[j]/l}
+    g.setAttribute('push',new THREE.BufferAttribute(a,3));const m=new THREE.MeshBasicMaterial({color:T.ink,side:THREE.BackSide}),w=T.line[name].toFixed(5);m.onBeforeCompile=s=>{s.vertexShader='attribute vec3 push;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\ntransformed+=push*'+w+';')};m.customProgramCacheKey=()=>'ink'+w;
+    const h=o.isSkinnedMesh?new THREE.SkinnedMesh(g,m):new THREE.Mesh(g,m);if(o.isSkinnedMesh)h.bind(o.skeleton,o.bindMatrix);h.frustumCulled=false;h.position.copy(o.position);h.quaternion.copy(o.quaternion);h.scale.copy(o.scale);o.parent.add(h);hulls.push(h);if(T.views[name])parts.push([h,T.views[name],1])}
+   if(T.views[name])parts.push([o,T.views[name],0]);
+   o.material=toon(o.material)}}
+ scene.add(root);root.updateMatrixWorld(true);const headRest=root.getObjectByName('head').getWorldQuaternion(new THREE.Quaternion()).invert();const disc=new THREE.Mesh(new THREE.CircleGeometry(.62,64),new THREE.MeshBasicMaterial({color:'#C3CCCC'}));disc.rotation.x=-Math.PI/2;disc.position.y=-.004;scene.add(disc);
+ const mix=new THREE.AnimationMixer(root),bar=document.createElement('input');let cur=null,run=true,speed=1,spin=false;
+ function start(clip,moving){mix.stopAllAction();cur=mix.clipAction(clip);cur.reset().play();cur.moving=moving;cur.front=FRONT.includes(clip.name.replace(/^\d+_/,''));mix.update(0);bar.max=clip.duration;$('#play').style.visibility=moving?'visible':'hidden'}
+ const pick='#motion button,#pose button';let first;
+ for(const [k,z] of Object.entries(DATA.clips)){const c=(await loader.parseAsync(await unzip(z),'')).animations[0];c.tracks=c.tracks.filter(t=>{const n=t.name.split('.')[0];return n!=='Rig'&&root.getObjectByName(n)});const b=btn('#motion',CLIP[k]||k,b=>{only(b,pick);start(c,true)});first??=b}
+ if(!first)$('#motion').style.display='none';
+ for(const c of gl.animations){const b=btn('#pose',POSE[c.name.replace(/^\d+_/,'')]||c.name,b=>{only(b,pick);start(c,false)});first??=b}
+ const pb=btn('#play','멈춤',b=>{run=!run;b.textContent=run?'멈춤':'재생'});btn('#play','느리게',b=>{speed=speed===1?.25:1;b.setAttribute('aria-pressed',speed<1)});
+ Object.assign(bar,{type:'range',min:0,step:.001});bar.setAttribute('aria-label','재생 위치');bar.oninput=()=>{run=false;pb.textContent='재생';cur.time=+bar.value;mix.update(0)};$('#play').append(bar);
+ const head=root.getObjectByName('head'),v=new THREE.Vector3(),q=new THREE.Quaternion(),fw=new THREE.Vector3(),fq=headRest.clone();let inked=true;
+ // 옷은 동작으로, 얼굴 그림은 보는 방향으로 고른다. 옆얼굴 그림은 캐릭터의 오른쪽에만 있다
+ function choose(){head.getWorldQuaternion(q);fw.set(0,0,1).applyQuaternion(fq).applyQuaternion(q);v.copy(cam.position).sub(ctl.target);let a=(Math.atan2(fw.x,fw.z)-Math.atan2(v.x,v.z))*180/Math.PI;a=((a+540)%360)-180;const f=cur.front,s=a>48&&a<150,on={side:!f,front:f,face_side:s,face_front:!s,profile:s&&!f&&Math.abs(a-87)<20};for(const [o,k,h] of parts)o.visible=on[k]&&(!h||inked)}
+ function look(az,near){const a=az*Math.PI/180;if(near)head.getWorldPosition(v).add(new THREE.Vector3(0,.07,0));else v.set(0,.86,0);const t=2*Math.tan(12*Math.PI/180),d=(near?.55:2.15)/t*Math.max(1,(near?1:.62)/cam.aspect);ctl.target.copy(v);cam.position.set(v.x+Math.sin(a)*d,v.y+(near?0:.12),v.z+Math.cos(a)*d);ctl.update()}
+ for(const [n,a,f] of [['정면',0],['비스듬히',35],['왼쪽',90],['오른쪽',-90],['뒤',180],['얼굴',20,1]])btn('#view',n,()=>look(a,f));
+ btn('#show','자동 회전',b=>{spin=!spin;ctl.autoRotate=spin;b.setAttribute('aria-pressed',spin)});
+ const two_=btn('#show','명암',b=>{two.value=1-two.value;b.setAttribute('aria-pressed',!!two.value)}),ln=btn('#show','외곽선',b=>{const s=!inked;inked=s;hulls.forEach(h=>h.visible=s);b.setAttribute('aria-pressed',s)});two_.setAttribute('aria-pressed',true);ln.setAttribute('aria-pressed',true);
+ function size(){const h=Math.max(200,innerHeight-$('#bar').offsetHeight);R.setSize(innerWidth,h);cam.aspect=innerWidth/h;cam.updateProjectionMatrix()}
+ addEventListener('resize',size);size();first.click();look(35);$('#msg').remove();
+ const clock=new THREE.Clock();R.setAnimationLoop(()=>{const d=Math.min(clock.getDelta(),.1);if(run&&cur.moving){mix.update(d*speed);bar.value=cur.time}ctl.update();choose();R.render(scene,cam)});
+ window.ready=true}
+main().catch(e=>{console.error(e);const m=$('#msg')||document.body.appendChild(Object.assign(document.createElement('div'),{id:'msg'}));m.textContent='3D 화면을 열지 못했습니다. 최신 Chrome이나 Edge로 열어 주세요.\n'+e.message});
+</script></body></html>

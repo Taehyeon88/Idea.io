@@ -1,0 +1,188 @@
+{
+ "sun": {
+  "x": 0.4207580089569092,
+  "y": 0.6611912250518799,
+  "z": 0.6211190223693848
+ },
+ "body": "Body",
+ "materials": [
+  {
+   "name": "Ash",
+   "light": "#6B6468",
+   "shade": "#6B6468",
+   "threshold": -0.12
+  },
+  {
+   "name": "Black",
+   "light": "#1B1A20",
+   "shade": "#0E0D11",
+   "threshold": -0.12
+  },
+  {
+   "name": "Body",
+   "light": "#FDCFB0",
+   "shade": "#FDCFB0",
+   "threshold": -0.22
+  },
+  {
+   "name": "Coral",
+   "light": "#D55766",
+   "shade": "#863B42",
+   "threshold": -0.05
+  },
+  {
+   "name": "Coral_Shade",
+   "light": "#863B42",
+   "shade": "#863B42",
+   "threshold": -0.12
+  },
+  {
+   "name": "Edge_Line",
+   "light": "#D9DBE0",
+   "shade": "#D9DBE0",
+   "threshold": -0.12
+  },
+  {
+   "name": "Eye_White",
+   "light": "#F6F4F2",
+   "shade": "#F6F4F2",
+   "threshold": -0.12
+  },
+  {
+   "name": "Filter",
+   "light": "#D9B98A",
+   "shade": "#B49A76",
+   "threshold": -0.12
+  },
+  {
+   "name": "Hair",
+   "light": "#1B1A20",
+   "shade": "#0E0D11",
+   "threshold": 0.1
+  },
+  {
+   "name": "Iris",
+   "light": "#D55766",
+   "shade": "#D55766",
+   "threshold": -0.12
+  },
+  {
+   "name": "Lines",
+   "light": "#17161A",
+   "shade": "#17161A",
+   "threshold": -0.12
+  },
+  {
+   "name": "Navy",
+   "light": "#363A67",
+   "shade": "#1C2542",
+   "threshold": -0.75
+  },
+  {
+   "name": "Navy_Shade",
+   "light": "#1C2542",
+   "shade": "#1C2542",
+   "threshold": -0.12
+  },
+  {
+   "name": "Paper",
+   "light": "#F1EFEC",
+   "shade": "#C9C8CC",
+   "threshold": -0.12
+  },
+  {
+   "name": "Skin",
+   "light": "#FDCFB0",
+   "shade": "#FDCFB0",
+   "threshold": -0.12
+  },
+  {
+   "name": "Straw",
+   "light": "#B49A76",
+   "shade": "#726258",
+   "threshold": -0.12
+  }
+ ],
+ "views": [
+  {
+   "name": "Coat",
+   "view": "front"
+  },
+  {
+   "name": "Coat_Lines",
+   "view": "front"
+  },
+  {
+   "name": "Coat_Side",
+   "view": "side"
+  },
+  {
+   "name": "Coat_Sleeves",
+   "view": "front"
+  },
+  {
+   "name": "Coat_Sleeves_Side",
+   "view": "side"
+  },
+  {
+   "name": "Face_Front",
+   "view": "face_front"
+  },
+  {
+   "name": "Face_Side",
+   "view": "face_side"
+  },
+  {
+   "name": "Hair_Back",
+   "view": "front"
+  },
+  {
+   "name": "Hair_Back_Side",
+   "view": "side"
+  },
+  {
+   "name": "Hair_Curtain",
+   "view": "profile"
+  },
+  {
+   "name": "Hair_Front",
+   "view": "face_front"
+  },
+  {
+   "name": "Hair_Front_Line",
+   "view": "face_front"
+  },
+  {
+   "name": "Hair_Lines",
+   "view": "front"
+  },
+  {
+   "name": "Hair_Shine",
+   "view": "face_front"
+  },
+  {
+   "name": "Ink_Coat",
+   "view": "side"
+  },
+  {
+   "name": "Ink_Sash",
+   "view": "side"
+  },
+  {
+   "name": "Ink_Trousers",
+   "view": "side"
+  },
+  {
+   "name": "Ink_Trousers_Front",
+   "view": "front"
+  },
+  {
+   "name": "Sash",
+   "view": "front"
+  },
+  {
+   "name": "Sash_Side",
+   "view": "side"
+  }
+ ]
+}

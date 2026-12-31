@@ -31,14 +31,14 @@
   "bust": {"scale": [1.58, 2.06, 1.42], "offset": [0.013, -0.012, -0.014], "bridge": 0.75},
   "seat_offset": -0.021,
   "face": {
-    "eye_half_width": 0.0170, "eye_up": 0.0107, "eye_low": 0.0062, "eye_tilt": 0.0030,
+    "eye_half_width": 0.0170, "eye_up": 0.0107, "eye_low": 0.0062, "eye_tilt": 0.0030, "eye_spacing": 1.0, "eye_yaw": 0, "lip_height": 1.0,
     "nose": [0.42, 0.50, 0.68], "mouth": [0.66, 0.60, 0.70],
     "jaw_taper": 0.34, "face_narrow": 0.075, "chin_raise": 0.0085, "jaw_slope": 0.0095,
     "brow_height": [0.0195, 0.0225, 0.0268, 0.0298, 0.0290]
   },
   "outfit": {
     "collar_z": 1.499, "waist_z": 1.075, "pants_hem_z": 0.125,
-    "sleeve": null, "wraps": true, "shoes": false, "belt": true
+    "sleeve": null, "wrap_from": 0.3, "wrap_line": 0.075, "finger_lines": 0, "wraps": true, "shoes": false, "belt": true
   },
   "hair": {"enabled": true, "back_end_z": 1.462, "mirror": false, "locks": true},
   "colors": {
