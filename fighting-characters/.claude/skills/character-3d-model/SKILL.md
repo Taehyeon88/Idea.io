@@ -58,6 +58,8 @@ python S/run.py C/model/spec.json final    # .blend, .glb, .fbx와 미리보기
 | `check_poses.png` | 다리가 코트를 뚫지 않는가 |
 | `check_stages.png` | 두상 → 머리와 의상 → 색 |
 
+팔꿈치는 `scripts/joints.py`가 보조 뼈로 접힌 모양을 잡는다. 유니티와 브라우저는 Blender의 기본값과 다르게(선형으로) 살을 굽히므로, 관절은 뷰어에서 편 팔과 굽힌 팔을 모두 본다.
+
 모두 직접 열어 본다. 검사는 가중치, 뼈, 부품 수만 확인하고 모양은 보지 못한다.
 
 ### 원화와 더 똑같이 맞춰야 할 때
@@ -68,7 +70,8 @@ python S/run.py C/model/spec.json final    # .blend, .glb, .fbx와 미리보기
 2. 게임에서 가장 오래 보이는 자세로 모델을 세우고, 그림과 같은 카메라에서 윤곽을 맞춘다.
 3. 그림의 선과 그늘을 뽑아 표면에 얹는다(`scripts/drape.py`). 얼굴도 눈을 입체로 만들지 말고 그림을 얹는다.
 4. 정면과 측면이 충돌하면 부품을 두 벌 두고 `view` 속성으로 나눈다. 모양 키로 바꾸면 숨은 점이 동작 중에 튀어나온다.
-5. 고칠 때마다 `tools/unity-toon/compare.py`로 점수와 차이 그림을 본다.
+5. 팔다리의 윤곽은 굽힌 자세에서 맞추고, 편 자세에서도 꼭 확인한다. 굽힌 자세에만 맞춘 값은 펼 때 관절의 혹으로 드러난다.
+6. 고칠 때마다 `tools/unity-toon/compare.py`로 점수와 차이 그림을 본다.
 
 ## 4. 동작에 연결한다
 
@@ -82,7 +85,7 @@ python S/run.py C/model/spec.json final    # .blend, .glb, .fbx와 미리보기
 python S/viewer.py C/model/spec.json    # C/<이름>-viewer.html
 ```
 
-Orca에서는 파일을 클릭한 뒤 편집기 위쪽의 `미리보기`로 본다. 그 화면은 `blob:` 주소와 외부 요청을 막으므로 `viewer.html`에서 쓰지 않는다. 두 톤 명암과 외곽선은 `.blend`의 값을 읽어 그리고, 동작은 `C/animation/<이름>-*-model.blend`에서 가져온다.
+Orca에서는 파일을 클릭한 뒤 편집기 위쪽의 `미리보기`로 본다. 처음 시점은 캐릭터가 화면 오른쪽을 보는 게임 시점이다. 그 화면은 `blob:` 주소와 외부 요청을 막으므로 `viewer.html`에서 쓰지 않는다. 두 톤 명암과 외곽선은 `.blend`의 값을 읽어 그리고, 동작은 `C/animation/<이름>-*-model.blend`에서 가져온다.
 
 유니티에서 그림처럼 보이게 하려면 `tools/unity-toon/README.md`를 따른다. 외곽선과 그늘 정보는 GLB와 FBX에 없으므로 그 폴더의 `export_unity.py`로 `.blend`에서 직접 넘긴다. 모델을 고쳤으면 이것도 다시 실행한다.
 

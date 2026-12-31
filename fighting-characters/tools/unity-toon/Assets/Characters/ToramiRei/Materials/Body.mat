@@ -34,7 +34,7 @@ Material:
     m_Ints: []
     m_Floats:
     - _Cull: 0
-    - _InkBack: 0.002
+    - _InkBack: 0.009
     - _InkScale: 1
     - _InkVary: 0.35
     - _Threshold: -0.8

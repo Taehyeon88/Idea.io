@@ -9,11 +9,14 @@ def ok(c, m):
     if not c: bad.append(m)
 
 
-parts = [o for o in bpy.data.objects if o.type == 'MESH' and o.parent == rig]; bones = {b.name for b in rig.data.bones if b.use_deform}; swing = {b.name for b in rig.data.collections['Swing'].bones}
+parts = [o for o in bpy.data.objects if o.type == 'MESH' and o.parent == rig]; bones = {b.name for b in rig.data.bones if b.use_deform}; swing = {b.name for c in ('Swing', 'Helper') if c in rig.data.collections for b in rig.data.collections[c].bones}
 for o in parts:
     names = {g.index: g.name for g in o.vertex_groups}; w = [[g.weight for g in v.groups if names[g.group] in bones and g.weight > 0] for v in o.data.vertices]
     ok(max(map(len, w)) <= 4 and all(abs(sum(x) - 1) < .03 for x in w), f'{o.name}: at most 4 influences, weights sum to 1')
-ok(len(bones - swing) == 54, f'54 body bones + {len(swing)} swing bones'); ok(all(o.users_collection for o in parts), f'{len(parts)} separate parts')
+ok(len(bones - swing) == 54, f'54 body bones + {len(swing)} swing and helper bones'); ok(all(o.users_collection for o in parts), f'{len(parts)} separate parts')
+for s in [s for w in bpy.data.screens for a in w.areas if a.type == 'VIEW_3D' for s in a.spaces if s.type == 'VIEW_3D']:      # opens on her right side, the side the game shows
+    r = s.region_3d; r.view_perspective = 'ORTHO'; r.view_rotation = (.5, .5, -.5, -.5); r.view_location = (0, 0, .9); r.view_distance = 3.2
+import drape; drape.look(-90)
 bpy.ops.wm.save_as_mainfile(filepath=os.path.join(out, prefix + '.blend'), compress=True)
 want = {o.name for o in parts if o.get('view') not in ('side', 'face_side', 'profile')}; sides = {o.name for o in parts} - want
 for o in parts: o.hide_viewport = o.hide_render = False      # hidden parts cannot be baked

@@ -95,8 +95,9 @@ def settle(rig, act, frame=1):
     for n, q in s.quats().items(): p = rig.pose.bones[n]; p.rotation_mode = 'QUATERNION'; p.rotation_quaternion = q; p.keyframe_insert('rotation_quaternion', frame=frame)
 
 
-def bake(rig, act, first, last, loop=False, every=2):
-    """every: key spacing in frames. loop: run the clip three times and keep the last round, so the seam closes"""
+def bake(rig, act, first, last, loop=False, every=2, home=0):
+    """every: key spacing in frames. loop: run the clip three times and keep the last round, so the seam closes.
+    home: over the last frames ease the cloth into its first shape, so a clip that returns to its start hands over without a pop"""
     sc = bpy.context.scene; use(rig, act); names = [n for v in chains(rig).values() for n in v]; wipe(act, names); s = Sim(rig); K = {}
     sc.frame_set(first); bpy.context.view_layer.update(); s.step(240)
     for r in range(3 if loop else 1):
@@ -106,6 +107,8 @@ def bake(rig, act, first, last, loop=False, every=2):
     if loop: K[last] = K[first] if (last - first) % every == 0 else K[last]
     prev = {}
     for f in sorted(K):
+        w = max(0, 1 - (last - f) / home) if home and not loop else 0; w = w * w * (3 - 2 * w)
         for n, q in K[f].items():
+            if w: z = K[first][n]; q = q.slerp(z if q.dot(z) > 0 else -z, w)
             if n in prev and prev[n].dot(q) < 0: q = -q
             prev[n] = q; p = rig.pose.bones[n]; p.rotation_mode = 'QUATERNION'; p.rotation_quaternion = q; p.keyframe_insert('rotation_quaternion', frame=f)
