@@ -7,6 +7,7 @@ bpy.ops.wm.save_as_mainfile(filepath=os.path.join(out,prefix+'.blend'),compress=
 # drop the IK controls: poses are also keyed on the deform bones, so the game rig stays plain FK
 arm=bpy.data.objects['Rig']
 for p in arm.pose.bones:
+    if p.name.startswith('hem.'): continue      # follows the foot, not a control: its turn must reach the exported poses
     for c in list(p.constraints): c.driver_remove('influence'); p.constraints.remove(c)
     p.custom_shape=None
 ctl=[b.name for b in arm.data.bones if b.name.startswith(('ik_','pole_'))]

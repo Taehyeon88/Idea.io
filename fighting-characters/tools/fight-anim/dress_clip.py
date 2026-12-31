@@ -1,16 +1,18 @@
-"""blender -b <clip.blend> -P dress_clip.py -- [loop]     finish a clip built on a full character model
+"""blender -b <clip.blend> -P dress_clip.py -- [loop] [hem]     finish a clip built on a full character model
 bakes coat, hair and sash follow-through, turns the opponent back into a plain grey dummy, keeps the palette colours exact.
+hem: for clips that point the toes. the trouser hem hangs from the shin instead of being dragged down by the foot
 run it again after editing body keys"""
 import bpy, sys
 from pathlib import Path
-sys.dont_write_bytecode = True; sys.path.insert(0, str(Path(__file__).resolve().parents[2] / '.claude/skills/character-3d-model/scripts'))
-import swing
+sys.dont_write_bytecode = True; sys.path[:0] = [str(Path(__file__).resolve().parents[2] / '.claude/skills/character-3d-model/scripts'), str(Path(__file__).resolve().parent)]
+import joints, stance, swing
 sc = bpy.context.scene; rig = bpy.data.objects['Rig']; opp = bpy.data.objects['Opponent_Rig']; act = rig.animation_data.action
 KEEP = ('Body', 'Eye.L', 'Eye.R', 'Face_Lines', 'Face_Lids', 'Hair_Cap', 'Hair_Locks')
 for o in list(opp.children):
     if o.name.removeprefix('Opponent_') not in KEEP: bpy.data.objects.remove(o); continue
     for n in ('Covered', 'Outline'):
         if n in o.modifiers: o.modifiers.remove(o.modifiers[n])
+joints.let_go(rig, stance.HEM if 'hem' in sys.argv else None)
 import drape; drape.show('side')      # the parts fitted to the keypose
 ms = [o for o in bpy.data.objects if o.type == 'MESH' and not o.hide_viewport]
 for o in ms: o.hide_viewport = True
