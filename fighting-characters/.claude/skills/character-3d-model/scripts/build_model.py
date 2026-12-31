@@ -2,6 +2,7 @@
 import bpy, os, sys, importlib.util
 sys.dont_write_bytecode = True
 src = sys.argv[sys.argv.index('--') + 1]; s = importlib.util.spec_from_file_location('character', src); mod = importlib.util.module_from_spec(s); s.loader.exec_module(mod); mod.build()
+import joints; joints.add()      # before the drawing is matched: the fit must see the elbows as they will bend
 if os.environ.get('MATCH_DUMP'): mod.dump(os.environ['MATCH_DUMP']); print('DUMPED'); sys.exit()
 if hasattr(mod, 'match'): mod.match()      # shapes and pen lines taken from the drawing
 import dress, swing, view

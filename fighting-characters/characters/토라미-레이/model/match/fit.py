@@ -48,21 +48,34 @@ for it in range(8):
     d=solve(P,E,H,lam=6.,fix=[i for i in range(len(P)) if rest[i,2]>top]); P=move(P,d*.7)
 finish('Trousers',P0,P)
 # ---- arms
+ARM_LAM=14.
 def sidesign(p,ax):
     best=None
     for a,b in zip(ax[:-1],ax[1:]):
         t=np.clip((p-a)@(b-a)/((b-a)@(b-a)),0,1); q=a+(b-a)*t; dd=np.linalg.norm(p-q)
         if best is None or dd<best[0]: best=(dd,(b-a)[0]*(p-q)[1]-(b-a)[1]*(p-q)[0])
     return best[1]
-P=D['Body/v'].copy(); P0=P.copy(); F=D['Body/f']; E=graph(F,len(P)); AW=D['arm']; HW=D['hand']; t=T['arms']
-for it in range(6):
+P=D['Body/v'].copy(); P0=P.copy(); F=D['Body/f']; E=graph(F,len(P)); AW=D['arm']; HW=D['hand']; t=T['arms']; RB=D['Body/r']; MB=D['Body/m']
+def solve_rest(X,H,lam,fix):
+    """the shift is smooth on the straight arm, not on the folded one: whatever is pushed out here must not show as a lump when the elbow opens.
+    X: current rest shift in pixels, H: [(vertex, wanted screen shift, weight)]"""
+    I=np.flatnonzero(AW>.02); k=-np.ones(len(AW),int); k[I]=np.arange(len(I)); e=k[E]; e=e[(e>=0).all(1)]; n=len(I); R=RB[I]; w=1/np.maximum(np.linalg.norm(R[e[:,0]]-R[e[:,1]],axis=1),.004); A=sp.coo_matrix((np.r_[w,w],(np.r_[e[:,0],e[:,1]],np.r_[e[:,1],e[:,0]])),(n,n)).tocsr(); L=sp.eye(n)-sp.diags(1/(np.asarray(A.sum(1)).ravel()+1e-9))@A
+    S=np.stack([r,-u]); r_,c_,v_,b_=[],[],[],[]
+    for i,g,q in H:
+        if k[i]<0: continue
+        J=S@MB[i]; g=np.asarray(g)+J@X[i]; m=len(b_); q=q**.5
+        for a in (0,1): r_+=[m+a]*3; c_+=[3*k[i]+j for j in range(3)]; v_+=list(J[a]*q); b_.append(g[a]*q)
+    B=sp.coo_matrix((v_,(r_,c_)),(len(b_),3*n)).tocsr(); f=np.zeros(3*n); f[(3*k[fix][:,None]+np.arange(3)).ravel()]=50; Q=(lam*sp.kron(L.T@L,sp.eye(3))+B.T@B+sp.diags(f)+1e-3*sp.eye(3*n)).tocsc(); Y=X.copy(); Y[I]=sl.splu(Q).solve(B.T@np.array(b_)).reshape(-1,3); return Y
+X=np.zeros_like(P); fixed=np.flatnonzero((AW>.02)&(AW<.25))
+for it in range(12):
     q=proj(P); H=[]
     for k,s in(('near',-1),('far',1)):
-        sel={i for i in range(len(P)) if AW[i]>.5 and D['Body/r'][i,0]*s>0}; Fs=[f for f in F if all(i in sel for i in f if i>=0)]; ax=np.array(t[k]['axis'],float); ca,cb=dens(t[k]['outer']),dens(t[k]['inner'])
+        sel={i for i in range(len(P)) if AW[i]>.5 and RB[i,0]*s>0}; Fs=[f for f in F if all(i in sel for i in f if i>=0)]; ax=proj(D['bones_'+k]); ca,cb=dens(t[k]['outer']),dens(t[k]['inner'])      # which side of the arm: judged by the model's own bones
         for i in outline(q,Fs,[i for i in sel if HW[i]<.5],2,4):
             c=ca if (sidesign(q[i],ax)>0) else cb; dd=np.linalg.norm(c-q[i],axis=1); j=dd.argmin()
             if dd[j]<70 and 2<j<len(c)-3: H.append((i,c[j]-q[i],1.))
-    d=solve(P,E,H,lam=12.,fix=[i for i in range(len(P)) if AW[i]<.25]); P=move(P,d*.7)
+    X=X+(solve_rest(X,H,ARM_LAM,fixed)-X)*.7; P=P0+np.einsum('nij,nj->ni',MB,X)*px*K
+    if it in(0,11): print('arms',it,'handles',len(H),'mean miss %.1f px'%np.mean([np.linalg.norm(h[1]) for h in H]))
 # front of the chest: found on one side, given to both
 q0=proj(P0); t=T['chest']; c=dens(t); Pc=P0.copy(); rest=D['Body/r']; sel={i for i in range(len(P)) if AW[i]<.35 and 1.02<rest[i,2]<1.44}; Fs=[f for f in F if all(i in sel for i in f if i>=0)]
 for it in range(5):

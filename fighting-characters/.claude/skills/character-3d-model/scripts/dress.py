@@ -8,7 +8,7 @@ from mathutils.bvhtree import BVHTree
 
 S1 = np.load('s1.npz', allow_pickle=True); S2 = np.load('s2.npz'); SPEC = json.load(open('spec.json', encoding='utf-8'))
 NAMES = [str(n) for n in S1['names']]; W, V, VC = S2['W'], S2['v'], S2['vc']; COL = SPEC['colors']
-ix = {n: i for i, n in enumerate(NAMES)}; isarm = lambda n: n[:-2] in ('upper_arm', 'forearm', 'hand') or n.split('_')[0] in ('index', 'middle', 'ring', 'pinky', 'thumb')
+ix = {n: i for i, n in enumerate(NAMES)}; isarm = lambda n: n[:-2] in ('upper_arm', 'forearm', 'elbow', 'hand') or n.split('_')[0] in ('index', 'middle', 'ring', 'pinky', 'thumb')
 AW = sum(W[:, i] for i, n in enumerate(NAMES) if isarm(n)); LIGHT = (-.42, -.62, .66)
 A = lambda p: np.asarray(p, float)
 

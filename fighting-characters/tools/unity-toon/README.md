@@ -35,6 +35,7 @@
 | `line_scale`, `line_width` | 외곽선 배율, 그려 넣은 선의 굵기(m) | 같음 |
 | `drawn_*`, `dark` | 붕대 선을 찾는 밝기와 굵기(`drawn_edge`가 작을수록 굵다), 붕대 선으로 잘못 읽으면 안 되는 검은 옷의 색 | 같음 |
 | `linings` | 코트 안감 그늘의 높이와 기울기 | 같음 |
+| `inside_only` | 안쪽에서만 그릴 안감(`부품/재질`). 양면으로 그리면 코트가 크게 휘날릴 때 겉감 밖으로 비친다 | 메뉴 `Toon > 재질과 시험 장면 다시 만들기` |
 | `front_clips` | 정면용 옷을 쓰는 동작. 나머지는 측면용 옷을 쓴다. `drape.py`와 `viewer.html`의 목록도 함께 고친다. | 위 메뉴 |
 | `mirror` | `true`면 캐릭터를 좌우로 뒤집어 세운다. 왼쪽 옆모습에 맞춘 모델이 화면 오른쪽을 보게 할 때 쓴다 | 같음 |
 
@@ -75,6 +76,7 @@ Unity -batchmode -projectPath . -build -executeMethod ToonShots.Run -shots "fron
 
 - 편집기에서 되는 `AnimationClip.SampleAnimation`은 실행 중에는 움직이지 않는다. 실행 중에는 Animator와 Playable로 재생한다.
 - 선 굵기가 0인 꼭짓점을 화면 밖으로 보내지 않는다. 굵기가 있는 점과 한 삼각형에 섞이면 화면을 가로지르는 검은 덩어리가 된다. 픽셀에서 지운다.
+- 몸의 외곽선은 다른 부품보다 더 뒤로 민다(`ToonSetup.cs`의 `_InkBack`, 9mm). 줄이면 콧볼과 팔꿈치 접힌 곳에 검은 점이 비친다. 브라우저 보기(`viewer.html`)에도 같은 값이 있다.
 - 어느 부품이 잘못 그려지는지 모를 때는 `-shots` 줄의 열한 번째 칸에 숨길 부품 이름을 쉼표로 적어 하나씩 빼 본다.
 - 동작 FBX와 모델 FBX의 뼈 경로가 같아야 한다. 그래서 `preserveHierarchy`를 켠다.
 - 화면이 꺼진 원격 PC에서는 빌드한 실행 파일이 창을 띄우다 멈추거나 꺼진다(DXGI 887a0022). 창 없는 렌더는 된다.

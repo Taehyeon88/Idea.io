@@ -31,8 +31,8 @@ async function main(){
  root.traverse(o=>{if(o.isMesh)meshes.push(o)});
  const shot=o=>J.nodes.find(n=>n.mesh===gl.parser.associations.get(o).meshes).name;
  // the same two tones as the .blend: exact palette colours, no lamps
- function toon(m){const k=m.name;if(mats[k])return mats[k];const c=T.mats[k];if(!c)return mats[k]=new THREE.MeshBasicMaterial({color:m.color,side:2});
-  const body=k==='Body',q=new THREE.MeshBasicMaterial({color:body?'#fff':c.light,map:body?tx:null,side:c.inner?0:2});
+ function toon(m,part){const c=T.mats[m.name],one=c&&c.inner&&T.lined.includes(part),k=m.name+(one?'|안감':'');if(mats[k])return mats[k];if(!c)return mats[k]=new THREE.MeshBasicMaterial({color:m.color,side:2});
+  const body=k==='Body',q=new THREE.MeshBasicMaterial({color:body?'#fff':c.light,map:body?tx:null,side:one?0:2});
   q.onBeforeCompile=s=>{Object.assign(s.uniforms,{sun:{value:sun},th:{value:c.t},dark:{value:new THREE.Color(c.shade)},dmap:{value:st},two});
    s.vertexShader='varying vec3 vN;varying float vF;'+(body?'attribute float face;':'')+'\n'+s.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\nvN=mat3(modelMatrix)*objectNormal;vF='+(body?'face':'0.')+';');
    s.fragmentShader='uniform vec3 sun,dark;uniform float th,two;uniform sampler2D dmap;varying vec3 vN;varying float vF;\n'+s.fragmentShader.replace('#include <map_fragment>','#include <map_fragment>\nfloat li=dot(normalize(vN)*(gl_FrontFacing?1.:-1.),sun);if(two>.5&&li<='+(body?'-.22-.42*vF':'th')+')diffuseColor.rgb='+(body?'texture2D(dmap,vMapUv).rgb':'dark')+';')};
@@ -43,10 +43,12 @@ async function main(){
   if(name in T.line){for(const o of os){const p=o.geometry.attributes.position,n=o.geometry.attributes.normal,seen=new Set();for(let i=0;i<p.count;i++){const k=key(p,i),s=[n.getX(i),n.getY(i),n.getZ(i)],u=k+'|'+s.map(x=>x.toFixed(2));if(seen.has(u))continue;seen.add(u);const a=sum.get(k)||[0,0,0];sum.set(k,a.map((x,j)=>x+s[j]))}}}
   for(const o of os){const g=o.geometry,p=g.attributes.position;o.frustumCulled=false;if(name==='Body')g.setAttribute('face',new THREE.BufferAttribute(face,1));
    if(name in T.line){const a=new Float32Array(p.count*3);for(let i=0;i<p.count;i++){const s=sum.get(key(p,i)),l=(Math.hypot(...s)||1)/(name==='Body'?ink[i]:1);for(let j=0;j<3;j++)a[i*3+j]=s[j]/l}
-    g.setAttribute('push',new THREE.BufferAttribute(a,3));const m=new THREE.MeshBasicMaterial({color:T.ink,side:THREE.BackSide}),w=T.line[name].toFixed(5);m.onBeforeCompile=s=>{s.vertexShader='attribute vec3 push;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\ntransformed+=push*'+w+';')};m.customProgramCacheKey=()=>'ink'+w;
-    const h=o.isSkinnedMesh?new THREE.SkinnedMesh(g,m):new THREE.Mesh(g,m);if(o.isSkinnedMesh)h.bind(o.skeleton,o.bindMatrix);h.frustumCulled=false;h.position.copy(o.position);h.quaternion.copy(o.quaternion);h.scale.copy(o.scale);o.parent.add(h);hulls.push(h);if(T.views[name])parts.push([h,T.views[name],1])}
+    g.setAttribute('push',new THREE.BufferAttribute(a,3));const back=name==='Body'?'\ngl_Position.z=(projectionMatrix*(mvPosition-vec4(0.,0.,.009,0.))).z/(projectionMatrix*(mvPosition-vec4(0.,0.,.009,0.))).w*gl_Position.w;':'';      // 살의 외곽선은 9mm 뒤에 그린다. 콧볼 같은 주름에서 점으로 비치지 않는다
+    const m=new THREE.MeshBasicMaterial({color:T.ink,side:THREE.BackSide}),w=T.line[name].toFixed(5);m.onBeforeCompile=s=>{s.vertexShader='attribute vec3 push;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\ntransformed+=push*'+w+';').replace('#include <project_vertex>','#include <project_vertex>'+back)};m.customProgramCacheKey=()=>'ink'+w+(back?'b':'');
+    let hg=g;if(name==='Body'&&g.index){const ix=g.index.array,keep=[];for(let i=0;i<ix.length;i+=3)if(ink[ix[i]]+ink[ix[i+1]]+ink[ix[i+2]]>.02)keep.push(ix[i],ix[i+1],ix[i+2]);hg=g.clone();hg.setIndex(keep)}      // 굵기가 0인 면은 피부와 겹쳐 점으로 깜빡인다
+    const h=o.isSkinnedMesh?new THREE.SkinnedMesh(hg,m):new THREE.Mesh(hg,m);if(o.isSkinnedMesh)h.bind(o.skeleton,o.bindMatrix);h.frustumCulled=false;h.position.copy(o.position);h.quaternion.copy(o.quaternion);h.scale.copy(o.scale);o.parent.add(h);hulls.push(h);if(T.views[name])parts.push([h,T.views[name],1])}
    if(T.views[name])parts.push([o,T.views[name],0]);
-   o.material=toon(o.material)}}
+   o.material=toon(o.material,name)}}
  scene.add(root);root.updateMatrixWorld(true);const headRest=root.getObjectByName('head').getWorldQuaternion(new THREE.Quaternion()).invert();const disc=new THREE.Mesh(new THREE.CircleGeometry(.62,64),new THREE.MeshBasicMaterial({color:'#C3CCCC'}));disc.rotation.x=-Math.PI/2;disc.position.y=-.004;scene.add(disc);
  const mix=new THREE.AnimationMixer(root),bar=document.createElement('input');let cur=null,run=true,speed=1,spin=false;
  function start(clip,moving){mix.stopAllAction();cur=mix.clipAction(clip);cur.reset().play();cur.moving=moving;cur.front=FRONT.includes(clip.name.replace(/^\d+_/,''));mix.update(0);bar.max=clip.duration;$('#play').style.visibility=moving?'visible':'hidden'}
@@ -60,11 +62,11 @@ async function main(){
  // 옷은 동작으로, 얼굴 그림은 보는 방향으로 고른다. 옆얼굴 그림은 캐릭터의 오른쪽에만 있다
  function choose(){head.getWorldQuaternion(q);fw.set(0,0,1).applyQuaternion(fq).applyQuaternion(q);v.copy(cam.position).sub(ctl.target);let a=(Math.atan2(fw.x,fw.z)-Math.atan2(v.x,v.z))*180/Math.PI;a=((a+540)%360)-180;const f=cur.front,s=a>48&&a<150,on={side:!f,front:f,face_side:s,face_front:!s,profile:s&&!f&&Math.abs(a-87)<20};for(const [o,k,h] of parts)o.visible=on[k]&&(!h||inked)}
  function look(az,near){const a=az*Math.PI/180;if(near)head.getWorldPosition(v).add(new THREE.Vector3(0,.07,0));else v.set(0,.86,0);const t=2*Math.tan(12*Math.PI/180),d=(near?.55:2.15)/t*Math.max(1,(near?1:.62)/cam.aspect);ctl.target.copy(v);cam.position.set(v.x+Math.sin(a)*d,v.y+(near?0:.12),v.z+Math.cos(a)*d);ctl.update()}
- for(const [n,a,f] of [['정면',0],['비스듬히',35],['왼쪽',90],['오른쪽',-90],['뒤',180],['얼굴',20,1]])btn('#view',n,()=>look(a,f));
+ for(const [n,a,f] of [['오른쪽',-90],['비스듬히',-35],['정면',0],['왼쪽',90],['뒤',180],['얼굴',-90,1]])btn('#view',n,()=>look(a,f));
  btn('#show','자동 회전',b=>{spin=!spin;ctl.autoRotate=spin;b.setAttribute('aria-pressed',spin)});
  const two_=btn('#show','명암',b=>{two.value=1-two.value;b.setAttribute('aria-pressed',!!two.value)}),ln=btn('#show','외곽선',b=>{const s=!inked;inked=s;hulls.forEach(h=>h.visible=s);b.setAttribute('aria-pressed',s)});two_.setAttribute('aria-pressed',true);ln.setAttribute('aria-pressed',true);
  function size(){const h=Math.max(200,innerHeight-$('#bar').offsetHeight);R.setSize(innerWidth,h);cam.aspect=innerWidth/h;cam.updateProjectionMatrix()}
- addEventListener('resize',size);size();first.click();look(35);$('#msg').remove();
+ addEventListener('resize',size);size();first.click();look(-90);$('#msg').remove();
  const clock=new THREE.Clock();R.setAnimationLoop(()=>{const d=Math.min(clock.getDelta(),.1);if(run&&cur.moving){mix.update(d*speed);bar.value=cur.time}ctl.update();choose();R.render(scene,cam)});
  window.ready=true}
 main().catch(e=>{console.error(e);const m=$('#msg')||document.body.appendChild(Object.assign(document.createElement('div'),{id:'msg'}));m.textContent='3D 화면을 열지 못했습니다. 최신 Chrome이나 Edge로 열어 주세요.\n'+e.message});

@@ -12,7 +12,7 @@ public static class ToonSetup
 {
     [Serializable] class Mat { public string name, light, shade; public float threshold; }
     [Serializable] class Toon { public Vector3 sun; public string body; public Mat[] materials; public ToonCharacter.Part[] views; }
-    [Serializable] class Look { public Mat[] materials; public string[] front_clips; public bool mirror; }
+    [Serializable] class Look { public Mat[] materials; public string[] front_clips, inside_only; public bool mirror; }
     const string Settings = "Assets/Toon/Settings", Root = "Assets/Characters", ScenePath = "Assets/Scenes/ToonTest.unity";
 
     [MenuItem("Toon/재질과 시험 장면 다시 만들기")]
@@ -49,12 +49,19 @@ public static class ToonSetup
         {
             var q = look.materials.FirstOrDefault(x => x.name == s.name) ?? s; string p = $"{dir}/Materials/{s.name}.mat"; var m = AssetDatabase.LoadAssetAtPath<Material>(p);
             if (!m) { m = new Material(Shader.Find("Toon/Character")); AssetDatabase.CreateAsset(m, p); }
-            m.shader = Shader.Find("Toon/Character"); m.SetColor("_LightColor", Hex(q.light)); m.SetColor("_ShadeColor", Hex(q.shade)); m.SetFloat("_Threshold", q.threshold); m.SetVector("_CharLight", toon.sun);
+            m.shader = Shader.Find("Toon/Character"); m.SetColor("_LightColor", Hex(q.light)); m.SetColor("_ShadeColor", Hex(q.shade)); m.SetFloat("_Threshold", q.threshold); m.SetFloat("_InkBack", q.name == toon.body ? .009f : .002f); m.SetVector("_CharLight", toon.sun);
             if (s.name == toon.body) { m.SetTexture("_LightMap", AssetDatabase.LoadAssetAtPath<Texture2D>(dir + "/body_light.png")); m.SetTexture("_ShadeMap", AssetDatabase.LoadAssetAtPath<Texture2D>(dir + "/body_shade.png")); }
             EditorUtility.SetDirty(m); imp.AddRemap(new AssetImporter.SourceAssetIdentifier(typeof(Material), s.name), m);
         }
         AssetDatabase.SaveAssets(); imp.SaveAndReimport();
         var g = (GameObject)PrefabUtility.InstantiatePrefab(AssetDatabase.LoadAssetAtPath<GameObject>(model)); g.name = Path.GetFileName(dir); var c = g.AddComponent<ToonCharacter>(); c.lightDirection = toon.sun; c.views = (toon.views ?? Array.Empty<ToonCharacter.Part>()).ToList(); c.frontClips = (look.front_clips ?? Array.Empty<string>()).ToList(); c.head = g.GetComponentsInChildren<Transform>().FirstOrDefault(x => x.name == "head"); if (c.head) c.headForward = c.head.InverseTransformDirection(g.transform.forward); g.GetComponent<Animator>().cullingMode = AnimatorCullingMode.AlwaysAnimate;
+        foreach (var k in look.inside_only ?? Array.Empty<string>())      // "부품/재질". 안감을 양면으로 그리면 옷이 크게 휘날릴 때 겉감 밖으로 비친다
+        {
+            var q = k.Split('/'); string p = $"{dir}/Materials/{q[1]}_Inside.mat"; var src = AssetDatabase.LoadAssetAtPath<Material>($"{dir}/Materials/{q[1]}.mat"); var m = AssetDatabase.LoadAssetAtPath<Material>(p);
+            if (!m) { m = new Material(src); AssetDatabase.CreateAsset(m, p); }
+            m.CopyPropertiesFromMaterial(src); m.SetFloat("_Cull", (float)CullMode.Back); EditorUtility.SetDirty(m);
+            foreach (var r in g.GetComponentsInChildren<Renderer>(true).Where(r => r.name == q[0])) r.sharedMaterials = r.sharedMaterials.Select(x => x == src ? m : x).ToArray();
+        }
         var poses = Directory.Exists(dir + "/poses") ? Directory.GetFiles(dir + "/poses", "*.fbx").Select(f => f.Replace('\\', '/')) : Array.Empty<string>();
         foreach (var f in fbx.Where(f => f != model).Concat(poses)) c.clips.AddRange(AssetDatabase.LoadAllAssetsAtPath(f).OfType<AnimationClip>().Where(a => !a.name.StartsWith("__")));
         if (look.mirror) g.transform.localScale = new Vector3(-1, 1, 1);      // 왼쪽 옆모습에 맞춘 모델을 뒤집어 화면 오른쪽을 보게 한다

@@ -33,7 +33,7 @@ class Clip:
             for c in ('ik_hand', 'ik_foot'): s.P[c + sd]['IK'] = 1.0
         s.act = bpy.data.actions.new(name); s.act.use_fake_user = True; ad.action = s.act
         for p in s.P:
-            if not p.name.startswith(('ik_', 'pole_')) and p.name not in ('root', 'hips'): p.keyframe_insert('rotation_quaternion', frame=1)
+            if not p.name.startswith(('ik_', 'pole_', 'elbow.')) and p.name not in ('root', 'hips'): p.keyframe_insert('rotation_quaternion', frame=1)
             if 'IK' in p: p.keyframe_insert('["IK"]', frame=1)
         ad.action_slot = s.act.slots[0]; up()
 
@@ -50,11 +50,11 @@ class Clip:
             if last and last.dot(q) < 0: q = -q
             s.quat[bone] = q; p.rotation_quaternion = q; paths.append('rotation_quaternion')
         for path in paths: p.keyframe_insert(path, frame=f)
-        if ease:
-            for fc in s.curves():
-                if f'"{bone}"' in fc.data_path:
-                    for k in fc.keyframe_points:
-                        if abs(k.co.x - f) < .01: k.interpolation, k.easing = ease
+        # a key without its own easing passes through smoothly. left alone, Blender copies the easing of the key before it
+        for fc in s.curves():
+            if f'"{bone}"' in fc.data_path:
+                for k in fc.keyframe_points:
+                    if abs(k.co.x - f) < .01: k.interpolation, k.easing = ease or ('BEZIER', 'AUTO')
 
     def curves(s): return [fc for l in s.act.layers for st in l.strips for cb in st.channelbags for fc in cb.fcurves]
 

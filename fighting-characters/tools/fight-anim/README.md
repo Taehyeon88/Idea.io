@@ -23,7 +23,7 @@ blender -b --factory-startup 결과.blend -P shots.py -- 임시/silhouette silho
 blender -b --factory-startup -P video.py -- 결과.mp4 임시/color:2:1:1 임시/color:1:4:1 임시/silhouette:1:1:1
 ```
 
-실제 캐릭터 모델을 쓸 때는 더미 대신 `model/torami-rei.blend`로 같은 `build_*.py`를 실행한 뒤, 바로 이어서 흔들림을 굽는다. 반복 동작에는 `loop`를 붙인다. 몸의 키를 고친 뒤에도 이것만 다시 실행하면 된다.
+실제 캐릭터 모델을 쓸 때는 더미 대신 `model/torami-rei.blend`로 같은 `build_*.py`를 실행한 뒤, 바로 이어서 흔들림을 굽는다. 반복 동작에는 `loop`를 붙인다. 처음 자세로 돌아오는 동작은 옷도 처음 모양으로 내려앉게 한다. 몸의 키를 고친 뒤에도 이것만 다시 실행하면 된다.
 
 ```bash
 blender -b --factory-startup torami-rei.blend -P build_idle.py -- 결과.blend
