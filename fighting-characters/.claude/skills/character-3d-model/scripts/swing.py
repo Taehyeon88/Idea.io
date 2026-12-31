@@ -7,6 +7,10 @@ from mathutils import Vector, Quaternion
 # prefix: (stiffness towards the hanging shape, damping, how much the parent's tilt is followed, collision padding,
 #          share of the body's own travel carried along, largest bend away from the hanging shape in degrees)
 STYLE = {'coat': (.055, .88, .25, .050, .72, 50), 'sleeve': (.070, .86, .35, .06, .80, 28), 'hair': (.080, .86, .30, .015, .75, 30), 'sash': (.080, .86, .20, .020, .65, 48)}
+# a run on the spot: degrees the hanging shape is blown back per metre per second she travels
+WIND = {'coat': 6.5, 'sleeve': 6.5, 'hair': 12.5, 'hair_B': 14., 'sash': 5.}
+# the long hair (hair_B) leaves the head in one curve: share of that angle from its first bone to its last
+CURVE = (.42, .92, 1.12, 1.22)
 CAPS = [('thigh', 'shin', .118), ('shin', 'foot', .118), ('hips', 'spine', .150), ('spine', 'upper_chest', .125)]
 
 
@@ -17,21 +21,33 @@ def chains(rig):
 
 
 class Sim:
-    def __init__(s, rig, legs=True):
-        s.rig = rig; s.C = chains(rig); s.B = rig.data.bones; s.p = {}; s.old = {}; s.last = {}
+    def __init__(s, rig, speed=0.):
+        """speed: metres per second she travels while the clip runs on the spot. above 0 the cloth streams back and makes room for swinging arms"""
+        s.rig = rig; s.speed = speed; s.phase = 0.; s.lay = False; s.C = chains(rig); s.B = rig.data.bones; s.p = {}; s.old = {}; s.last = {}
         s.rest = {k: [s.B[n].head_local.copy() for n in v] + [s.B[v[-1]].tail_local.copy()] for k, v in s.C.items()}; s.caps = []
         for a, b, r in CAPS:
             for sd in (('.L', '.R') if a in ('thigh', 'shin') else ('',)): s.caps.append((a + sd, b + sd, r))
 
+    def wind(s, k): return WIND.get(k, WIND[k.split('_')[0]]) * s.speed      # degrees
+
     def target(s, k):
         par = s.B[s.C[k][0]].parent.name; M = s.rig.pose.bones[par].matrix @ s.B[par].matrix_local.inverted(); q = M.to_quaternion(); f = STYLE[k.split('_')[0]][2]
-        t = 2 * math.atan2(q.z, q.w); yaw = Quaternion((0, 0, 1), t); q = yaw.slerp(q if yaw.dot(q) > 0 else -q, f); r = s.rest[k]; p0 = M @ r[0]; return [p0 + q @ (x - r[0]) for x in r]
+        t = 2 * math.atan2(q.z, q.w); yaw = Quaternion((0, 0, 1), t); q = yaw.slerp(q if yaw.dot(q) > 0 else -q, f); r = s.rest[k]
+        if s.speed: q = Quaternion((1, 0, 0), math.radians(s.wind(k))) @ q
+        p0 = M @ r[0]; return [p0 + q @ (x - r[0]) for x in r]
+
+    def wave(s, t, full):
+        """the streaming hair bends little at the nape and more towards the tips. a ripple runs down it, one per step"""
+        out = t[:1]; share = np.interp(np.linspace(0, 1, len(t) - 1), np.linspace(0, 1, len(CURVE)), CURVE)
+        for i in range(1, len(t)): out.append(out[-1] + Quaternion((1, 0, 0), math.radians(full * (float(share[i - 1]) - 1) + 11 * i / (len(t) - 1) * math.sin(2 * s.phase - 1.1 * i))) @ (t[i] - t[i - 1]))
+        return out
 
     def step(s, n=1):
-        T = {k: s.target(k) for k in s.C}; P = s.rig.pose.bones; caps = [(P[a].head.copy(), P[b].head.copy(), r) for a, b, r in s.caps]
+        T = {k: s.wave(s.target(k), s.wind(k)) if s.speed and k.startswith('hair_B') else s.target(k) for k in s.C}; P = s.rig.pose.bones; caps = [(P[a].head.copy(), P[b].head.copy(), r) for a, b, r in s.caps]
         q = (P['hips'].matrix.to_3x3() @ s.B['hips'].matrix_local.to_3x3().inverted()).to_quaternion(); s.yaw = Quaternion((0, 0, 1), 2 * math.atan2(q.z, q.w))
+        arms = s.arms() if s.speed else {}
         for k, t in T.items():
-            st, dm, _, pad, carry, bend = STYLE[k.split('_')[0]]; bend = math.radians(bend)
+            st, dm, _, pad, carry, bend = STYLE[k.split('_')[0]]; bend = math.radians(bend); carry = .45 if s.speed and k.startswith('hair_B') else carry
             if k not in s.p: s.p[k] = [x.copy() for x in t]; s.old[k] = [x.copy() for x in t]
             p, o = s.p[k], s.old[k]; L = [(b - a).length for a, b in zip(s.rest[k], s.rest[k][1:])]
             r0 = s.rest[k]; cp = k.startswith('coat') and abs(r0[0].x) > .02; o_ = Vector((r0[1].x * 1.2, .25, 0)) if cp else Vector((r0[1].x * 2.2, r0[1].y, 0)); wide = (.45, 1.) if abs(r0[0].x) < .02 and k.startswith('coat') else (1., .6) if k.startswith('coat') else (1., 1.); yaw = s.yaw; side = (yaw @ o_).normalized(); lean = 2.5 if k.startswith('coat') else .6
@@ -52,7 +68,56 @@ class Sim:
                             h = (p[i] + p[i - 1]) / 2; u = max(0, min(1, (h - a).dot(ab) / ab.length_squared)); d = h - (a + ab * u); l = yaw.inverted() @ d; l.x *= wide[0]; l.y *= wide[1]
                             if l.length < r + pad: e = (d.normalized() if d.length > 1e-5 else side) + side * lean; p[i] = p[i] + e.normalized() * min(r + pad - l.length, .05)
                     p[i].z = max(p[i].z, .13 if k.startswith('coat') else .02); d = p[i] - p[i - 1]; p[i] = p[i - 1] + d * (L[i - 1] / max(d.length, 1e-6))
+                if k[-1] in arms and k.startswith('coat'):
+                    s.clear(p, *arms[k[-1]])
+                    for i in range(1, len(p)): d = p[i] - p[i - 1]; p[i] = p[i - 1] + d * (L[i - 1] / max(d.length, 1e-6))
         s.between(caps[:4])
+        if s.speed: s.ride('coat_L', 'sleeve_L'); s.ride('coat_R', 'sleeve_R'); s.over()      # the empty sleeves move with the coat, so lines drawn across both stay whole
+        elif s.lay: s.ride('coat_B', 'hair_B')      # left to itself the hair cuts through the coat
+
+    def arms(s):
+        """per side: the direction the coat gives way (back and a little outwards) and points along the arm with their thickness"""
+        P = s.rig.pose.bones; R = P['upper_chest'].matrix.to_3x3() @ s.B['upper_chest'].matrix_local.to_3x3().inverted(); out = {}
+        for sd, x in (('L', .6), ('R', -.6)):
+            a, b, c, d = (P[n + '.' + sd].head for n in ('upper_arm', 'forearm', 'hand', 'middle_1')); out[sd] = ((R @ Vector((x, .8, 0))).normalized(), [(a.lerp(b, .7), .055), (b.copy(), .055), (b.lerp(c, .5), .050), (c.copy(), .045), (d.copy(), .050)])
+        return out
+
+    def clear(s, p, n, pts):
+        """the coat hangs over the arms: wherever an arm swings back past it, the cloth at that height moves behind the arm"""
+        for x, r in pts:
+            i = next((i for i in range(1, len(p)) if p[i].z <= x.z), None)
+            if not i or x.z > p[0].z: continue
+            t = (p[i - 1].z - x.z) / max(p[i - 1].z - p[i].z, 1e-6); g = r - (p[i - 1].lerp(p[i], t) - x).dot(n)
+            if g <= 0: continue
+            if i == 1: p[1] += n * min(g / max(t, .45), .30)
+            else: p[i - 1] += n * g; p[i] += n * g
+
+    def ride(s, c, k):
+        """chain k lies on coat chain c and moves with it"""
+        if c not in s.p or k not in s.p: return
+        p, r = s.p[c], s.rest[c]; q = s.p[k]; R = s.rest[k]
+        for i in range(1, len(q)):
+            if R[i].z > r[0].z: continue      # above the coat
+            j = next((j for j in range(1, len(r)) if r[j].z <= R[i].z), len(r) - 1); a, b = r[j] - r[j - 1], p[j] - p[j - 1]; q[i] = p[j - 1] + a.rotation_difference(b) @ (R[i] - r[j - 1])
+        for i in range(1, len(q)): d = q[i] - q[i - 1]; q[i] = q[i - 1] + d * ((R[i] - R[i - 1]).length / max(d.length, 1e-6))
+
+    def over(s):
+        """the streaming hair stays above the coat: where an arm lifts the coat, the hair is lifted with it"""
+        p, o, r = s.p.get('hair_B'), s.old.get('hair_B'), s.rest.get('hair_B')
+        if not p: return
+        was = [x.copy() for x in p]
+        for _ in range(2):
+            for i in range(1, len(p)):
+                for c, pad in (('coat_R', .030), ('coat_L', .030), ('coat_B', .015)):
+                    if c not in s.p: continue
+                    best = None
+                    for a, b in zip(s.p[c], s.p[c][1:]):      # nearest part of the coat, seen from the side
+                        d = Vector((0, b.y - a.y, b.z - a.z)); l = max(d.length, 1e-6); d /= l; e = Vector((0, p[i].y - a.y, p[i].z - a.z)); t = e.dot(d); h = (e - d * max(0, min(l, t))).length
+                        if best is None or h < best[0]: best = (h, e, d, t)
+                    _, e, d, t = best; g = pad - e.dot(Vector((0, -d.z, d.y)))
+                    if t > -.02 and g > 0: p[i] += Vector((0, -d.z, d.y)) * g * .7
+                d = p[i] - p[i - 1]; p[i] = p[i - 1] + d * ((r[i] - r[i - 1]).length / max(d.length, 1e-6))
+        for i in range(1, len(p)): o[i] += p[i] - was[i]      # moved aside, not thrown
 
     def between(s, caps, pad=.030):
         """a leg can slip between two coat chains without touching either: test the cloth spanning them and push both back"""
@@ -95,16 +160,17 @@ def settle(rig, act, frame=1):
     for n, q in s.quats().items(): p = rig.pose.bones[n]; p.rotation_mode = 'QUATERNION'; p.rotation_quaternion = q; p.keyframe_insert('rotation_quaternion', frame=frame)
 
 
-def bake(rig, act, first, last, loop=False, every=2, home=0):
-    """every: key spacing in frames. loop: run the clip three times and keep the last round, so the seam closes.
+def bake(rig, act, first, last, loop=False, every=2, home=0, speed=0.):
+    """every: key spacing in frames. loop: run the clip a few times and keep the last round, so the seam closes. last shows the first pose again.
+    speed: metres per second of a run on the spot
     home: over the last frames ease the cloth into its first shape, so a clip that returns to its start hands over without a pop"""
-    sc = bpy.context.scene; use(rig, act); names = [n for v in chains(rig).values() for n in v]; wipe(act, names); s = Sim(rig); K = {}
+    sc = bpy.context.scene; use(rig, act); names = [n for v in chains(rig).values() for n in v]; wipe(act, names); s = Sim(rig, speed); s.lay = True; K = {}
     sc.frame_set(first); bpy.context.view_layer.update(); s.step(240)
-    for r in range(3 if loop else 1):
-        for f in range(first, last + 1):
-            sc.frame_set(f); s.step(1)
+    for r in range((8 if speed else 3) if loop else 1):
+        for f in range(first, last + (not loop)):      # the last pose is the first one: stepping both would make the cloth stutter
+            sc.frame_set(f); s.phase = 2 * math.pi * (f - first) / max(last - first, 1); s.step(1)
             if (f - first) % every == 0 or f == last: K[f] = s.quats()
-    if loop: K[last] = K[first] if (last - first) % every == 0 else K[last]
+    if loop: K[last] = K[first]
     prev = {}
     for f in sorted(K):
         w = max(0, 1 - (last - f) / home) if home and not loop else 0; w = w * w * (3 - 2 * w)

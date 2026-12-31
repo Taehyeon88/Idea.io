@@ -20,7 +20,7 @@ class CharacterImporter : AssetPostprocessor
     {
         if (!Mine) return;
         var m = (ModelImporter)assetImporter; var c = m.defaultClipAnimations; var n = System.IO.Path.GetFileNameWithoutExtension(assetPath);
-        for (int i = 0; i < c.Length; i++) { c[i].name = n; c[i].loopTime = n.EndsWith("idle"); }
+        for (int i = 0; i < c.Length; i++) { c[i].name = n; c[i].loopTime = n.EndsWith("idle") || n.EndsWith("run"); }
         m.clipAnimations = c;
     }
 

@@ -8,7 +8,8 @@ if mode == 'clip':
     bpy.ops.object.select_all(action='DESELECT'); rig.hide_set(False); rig.hide_viewport = False; rig.select_set(True); bpy.context.view_layer.objects.active = rig
     for o in bpy.data.objects:
         if o.type == 'MESH': o.hide_viewport = True
-    bpy.ops.export_scene.gltf(filepath=out, export_format='GLB', use_selection=True, export_animations=True, export_animation_mode='ACTIVE_ACTIONS', export_yup=True, export_frame_range=True)
+    bpy.context.scene.frame_end = max(bpy.context.scene.frame_end, round(rig.animation_data.action.frame_range[1]))      # a loop keeps its first pose one frame past the end: without it the seam skips a frame
+    bpy.ops.export_scene.gltf(filepath=out, export_format='GLB', use_selection=True, export_animations=True, export_animation_mode='ACTIVE_ACTIONS', export_yup=True, export_frame_range=True, export_anim_slide_to_zero=True)
     print('clip', rig.animation_data.action.name)
 else:
     lined = []; hx = lambda c: '#' + ''.join('%02X' % round(255 * (12.92 * x if x <= .0031308 else 1.055 * x ** (1 / 2.4) - .055)) for x in c[:3]); mats, line = {}, {}
