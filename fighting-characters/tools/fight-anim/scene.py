@@ -21,10 +21,11 @@ def guard(c, f, dz=0):
     c.hand('.L', f, (.12, -.36, 1.36 + dz), (-.08, -.3, .9), (-1, -.1, 0)); c.pole('arm.L', f, (.42, -.30, .50))
 
 
-def finish(out, rig, opp, end, distance, marks):
-    """stage, markers, viewports, save"""
+def finish(out, rig, opp, end, distance, marks, travel=0.):
+    """stage, markers, viewports, save. travel: metres per frame of a run on the spot. the floor slides back and she has the stage alone"""
     sc = bpy.context.scene; sc.frame_start, sc.frame_end = 1, end; opp.location.y = distance
-    stage(distance / 2); controls(rig); opp.hide_set(True)
+    stage(0 if travel else distance / 2); controls(rig); opp.hide_set(True)
+    if travel: slide(travel, end); c = bpy.data.collections['Opponent']; c.hide_render = c.hide_viewport = True
     for n, f in marks: sc.timeline_markers.new(n, frame=f)
     for o in bpy.data.objects:
         for m in o.modifiers:
@@ -90,6 +91,20 @@ def stage(mid):
     bg = w.node_tree.nodes.get('Background') or w.node_tree.nodes.new('ShaderNodeBackground'); bg.inputs[0].default_value = (.62, .70, .70, 1); bg.inputs[1].default_value = .8
     sc.render.engine = 'BLENDER_EEVEE'; sc.eevee.taa_render_samples = 16; sc.view_settings.view_transform = 'Standard'; sc.view_settings.exposure = -.35
     sc.render.resolution_x, sc.render.resolution_y, sc.render.resolution_percentage, sc.render.fps = 1280, 720, 100, FPS
+
+
+def slide(travel, end):
+    """lines on the floor that move back exactly as fast as she runs. the last frame leads into the first"""
+    gap = travel * end / 4; v, f = [], []
+    for i in range(-14, 15): y = i * gap; n = len(v); v += [(-3, y - .012, .002), (4, y - .012, .002), (4, y + .012, .002), (-3, y + .012, .002)]; f.append((n, n + 1, n + 2, n + 3))
+    me = bpy.data.meshes.new('Floor_Lines'); me.from_pydata(v, [], f); me.materials.append(mat('Floor_Line', (.20, .24, .24))); o = bpy.data.objects.new('Floor_Lines', me); bpy.data.collections['Stage'].objects.link(o); o.hide_select = True; o.color = (.45, .50, .50, 1)
+    bpy.data.objects['Floor'].scale.y = 3
+    for k, y in ((1, 0), (end + 1, gap * 4)): o.location.y = y; o.keyframe_insert('location', index=1, frame=k)
+    for l in o.animation_data.action.layers:
+        for s in l.strips:
+            for b in s.channelbags:
+                for c in b.fcurves:
+                    for k in c.keyframe_points: k.interpolation = 'LINEAR'
 
 
 def controls(rig):

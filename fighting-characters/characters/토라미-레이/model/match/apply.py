@@ -101,6 +101,25 @@ def sash_side():
     k[len(k) - n:] = np.tile(np.isin(np.arange(7), T['sash_tail_shade']) * (len(me.materials) - 1), 26); me.polygons.foreach_set('material_index', k)
 
 
+def locks(o, nv=30, nu=33):
+    """옆모습용 긴 머리를 끝이 뾰족한 일곱 가닥으로 가른다. 안쪽도 검게 둔다. 산호색은 코트 안감과 같은 색이라 옆에서 비치면 코트가 뚫린 것처럼 보인다.
+    split: 가닥 사이가 벌어지기 시작하는 줄, long: 그 아래의 길이, lift: 끝이 등에서 떨어지는 거리(m), late: 굽는 높이를 가닥마다 다르게(m)"""
+    cut, split = [5, 9, 13, 18, 22, 27], [17, 19, 16, 20, 17, 19]; long, lift, late = [1., 1.24, 1.08, 1.28, 1.12, 1.22, 1.], [.030, -.004, .045, .012, .036, .0, .026], [.03, -.03, .05, -.02, .04, -.04, .02]
+    me = o.data; G = co(o).reshape(nv, nu, 3); H = G.copy(); ends = list(zip([0] + cut, cut + [nu])); row = np.arange(nv); bones = ['head'] + [f'hair_B_{i}' for i in range(1, 5)]; W = np.zeros((nv, nu, 5))
+    if len(me.polygons) != (nv - 1) * (nu - 1): raise SystemExit('Hair_Back의 격자가 달라졌다. locks()의 줄과 칸 수를 고친다')
+    for k, (a, b) in enumerate(ends):
+        s = min(split[i] for i in (k - 1, k) if 0 <= i < len(split)); u = np.clip((row - s) / (nv - 1 - s), 0, 1); mid = G[:, a:b].mean(1, keepdims=True); g = mid + (G[:, a:b] - mid) * (1 - u ** 2.4)[:, None, None]; z = G[s, a:b, 2].mean()
+        g[u > 0, :, 2] = z + (g[u > 0, :, 2] - z) * long[k]; g[..., 1] += (lift[k] * u ** 1.5)[:, None]; g[..., 0] += (.012 * np.sin(k * 2.1) * u ** 1.4)[:, None]; H[:, a:b] = g
+        t = np.interp(-(G[:, a:b, 2] + late[k] * np.clip((row - 15) / 8, 0, 1)[:, None]), [-1.55, -1.45, -1.31, -1.17, -1.02], range(5)); i = np.minimum(t, 3.999).astype(int)
+        for j in range(5): W[:, a:b, j] = np.where(i == j, 1 - (t - i), np.where(i + 1 == j, t - i, 0))
+    turn = me.polygons[0].vertices[1] != 1; F = [(i * nu + j, i * nu + j + 1, (i + 1) * nu + j + 1, (i + 1) * nu + j) for i in range(nv - 1) for j in range(nu - 1) if not (j + 1 in cut and i >= split[cut.index(j + 1)])]
+    q = bpy.data.meshes.new(me.name); q.from_pydata([tuple(p) for p in H.reshape(-1, 3)], [], [f[::-1] for f in F] if turn else F); [q.materials.append(m) for m in me.materials]
+    q.polygons.foreach_set('material_index', [2] * len(F)); q.polygons.foreach_set('use_smooth', [True] * len(F)); o.data = q; bpy.data.meshes.remove(me); q.name = o.name; o.vertex_groups.clear()
+    for n, w in zip(bones, W.reshape(-1, 5).T):
+        g = o.vertex_groups.new(name=n)
+        for i in np.flatnonzero(w > 1e-4): g.add([int(i)], float(w[i]), 'REPLACE')
+
+
 def hair_over_coat():
     """긴 머리를 옆모습용 코트의 등 위에 얹는다"""
     o = O['Hair_Back']; v, t, _ = drape.ev(O['Coat_Side'], True); tr = BVHTree.FromPolygons([tuple(x) for x in v], [tuple(x) for x in t]); P = only_rig(o); ax = A(O['Rig'].pose.bones['upper_chest'].head); m = np.zeros_like(P)
@@ -110,7 +129,7 @@ def hair_over_coat():
         if h[0] is not None: m[i] = d * max(0, np.linalg.norm((A(h[0]) - ax)[:2]) + .016 - L) * np.clip((1.42 - p[2]) / .06, 0, 1)
     E = A([(a, b) for f in o.data.polygons for a, b in zip(f.vertices[:], f.vertices[1:] + f.vertices[:1])]); d = m.copy(); k = np.maximum(np.bincount(E.ravel(), minlength=len(d)), 1)[:, None]
     for _ in range(6): s = np.zeros_like(d); np.add.at(s, E[:, 0], d[E[:, 1]]); np.add.at(s, E[:, 1], d[E[:, 0]]); s /= k; d = np.where((np.linalg.norm(s, axis=1) > np.linalg.norm(m, axis=1))[:, None], s, m)
-    side_copy('Hair_Back', co(o) + np.linalg.solve(skin3(o, moves()), d[..., None])[..., 0])
+    locks(side_copy('Hair_Back', co(o) + np.linalg.solve(skin3(o, moves()), d[..., None])[..., 0]))
 
 
 def fill(P, step=14, more=()):
