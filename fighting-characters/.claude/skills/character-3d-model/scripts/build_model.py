@@ -5,6 +5,7 @@ src = sys.argv[sys.argv.index('--') + 1]; s = importlib.util.spec_from_file_loca
 import joints; joints.add()      # before the drawing is matched: the fit must see the elbows as they will bend
 if os.environ.get('MATCH_DUMP'): mod.dump(os.environ['MATCH_DUMP']); print('DUMPED'); sys.exit()
 if hasattr(mod, 'match'): mod.match()      # shapes and pen lines taken from the drawing
+joints.hems([o.name for o in bpy.data.objects if o.type == 'MESH' and 'Trouser' in o.name])
 import dress, swing, view
 view.setup(); rig = bpy.data.objects['Rig']; H = float(dress.V[:, 2].max()); k = H / 1.78
 for a in list(bpy.data.actions): swing.settle(rig, a)      # cloth and hair hang naturally in every stock pose

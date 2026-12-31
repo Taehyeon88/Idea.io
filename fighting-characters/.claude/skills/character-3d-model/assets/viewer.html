@@ -17,7 +17,7 @@ button:focus-visible,input:focus-visible{outline:2px solid #D55766;outline-offse
 <script>
 const $=s=>document.querySelector(s),b64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
 const unzip=async s=>new Response(new Blob([b64(s)]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
-const CLIP={idle:'대기',punch:'정권',run:'달리기'},POSE={Rest_APose:'기본',Stance_Front:'정면 서기',Idle_Ready:'전투 자세',Test_Punch:'지르기',Test_Squat_Guard:'낮은 방어',Test_Arms_Up:'팔 들기',Stand_Arms_Down:'차렷'},FRONT=['Rest_APose','Stance_Front','Idle_Ready','Stand_Arms_Down'];
+const CLIP={idle:'대기',punch:'정권',run:'달리기',jump:'점프'},POSE={Rest_APose:'기본',Stance_Front:'정면 서기',Idle_Ready:'전투 자세',Test_Punch:'지르기',Test_Squat_Guard:'낮은 방어',Test_Arms_Up:'팔 들기',Stand_Arms_Down:'차렷'},FRONT=['Rest_APose','Stance_Front','Idle_Ready','Stand_Arms_Down'];
 function btn(box,label,fn){const b=document.createElement('button');b.textContent=label;b.setAttribute('aria-pressed','false');b.onclick=()=>fn(b);$(box).append(b);return b}
 const only=(b,sel)=>{document.querySelectorAll(sel).forEach(x=>x.setAttribute('aria-pressed',x===b))};
 async function main(){
@@ -49,9 +49,9 @@ async function main(){
     const h=o.isSkinnedMesh?new THREE.SkinnedMesh(hg,m):new THREE.Mesh(hg,m);if(o.isSkinnedMesh)h.bind(o.skeleton,o.bindMatrix);h.frustumCulled=false;h.position.copy(o.position);h.quaternion.copy(o.quaternion);h.scale.copy(o.scale);o.parent.add(h);hulls.push(h);if(T.views[name])parts.push([h,T.views[name],1])}
    if(T.views[name])parts.push([o,T.views[name],0]);
    o.material=toon(o.material,name)}}
- scene.add(root);root.updateMatrixWorld(true);const headRest=root.getObjectByName('head').getWorldQuaternion(new THREE.Quaternion()).invert();const disc=new THREE.Mesh(new THREE.CircleGeometry(.62,64),new THREE.MeshBasicMaterial({color:'#C3CCCC'}));disc.rotation.x=-Math.PI/2;disc.position.y=-.004;scene.add(disc);
- const mix=new THREE.AnimationMixer(root),bar=document.createElement('input');let cur=null,run=true,speed=1,spin=false;
- function start(clip,moving){mix.stopAllAction();cur=mix.clipAction(clip);cur.reset().play();cur.moving=moving;cur.front=FRONT.includes(clip.name.replace(/^\d+_/,''));mix.update(0);bar.max=clip.duration;$('#play').style.visibility=moving?'visible':'hidden'}
+ scene.add(root);root.updateMatrixWorld(true);const headRest=root.getObjectByName('head').getWorldQuaternion(new THREE.Quaternion()).invert(),stand=root.getObjectByName('head').getWorldPosition(new THREE.Vector3()).y;const disc=new THREE.Mesh(new THREE.CircleGeometry(.62,64),new THREE.MeshBasicMaterial({color:'#C3CCCC'}));disc.rotation.x=-Math.PI/2;disc.position.y=-.004;scene.add(disc);
+ const mix=new THREE.AnimationMixer(root),bar=document.createElement('input');let cur=null,run=true,speed=1,spin=false,high=0,near=false;      // high: 뛰어오르는 동작의 높이. 그만큼 화면을 넓힌다
+ function start(clip,moving){mix.stopAllAction();cur=mix.clipAction(clip);cur.reset().play();cur.moving=moving;cur.front=FRONT.includes(clip.name.replace(/^\d+_/,''));mix.update(0);bar.max=clip.duration;const was=high,y=t=>{cur.time=t;mix.update(0);root.updateMatrixWorld(true);return head.getWorldPosition(v).y};high=0;if(moving)for(let t=0;t<clip.duration;t+=.04)high=Math.max(high,y(t)-stand);if(high<.2)high=0;y(0);ctl.maxDistance=14*(2.15+high)/2.15;if(near)follow();else if(high!==was){const k=(2.15+high)/(2.15+was);cam.position.sub(ctl.target).multiplyScalar(k);ctl.target.y+=(high-was)/2;cam.position.add(ctl.target);ctl.update()}$('#play').style.visibility=moving?'visible':'hidden'}
  const pick='#motion button,#pose button';let first;
  for(const [k,z] of Object.entries(DATA.clips)){const c=(await loader.parseAsync(await unzip(z),'')).animations[0];c.tracks=c.tracks.filter(t=>{const n=t.name.split('.')[0];return n!=='Rig'&&root.getObjectByName(n)});const b=btn('#motion',CLIP[k]||k,b=>{only(b,pick);start(c,true)});first??=b}
  if(!first)$('#motion').style.display='none';
@@ -61,13 +61,14 @@ async function main(){
  const head=root.getObjectByName('head'),v=new THREE.Vector3(),q=new THREE.Quaternion(),fw=new THREE.Vector3(),fq=headRest.clone();let inked=true;
  // 옷은 동작으로, 얼굴 그림은 보는 방향으로 고른다. 옆얼굴 그림은 캐릭터의 오른쪽에만 있다
  function choose(){head.getWorldQuaternion(q);fw.set(0,0,1).applyQuaternion(fq).applyQuaternion(q);v.copy(cam.position).sub(ctl.target);let a=(Math.atan2(fw.x,fw.z)-Math.atan2(v.x,v.z))*180/Math.PI;a=((a+540)%360)-180;const f=cur.front,s=a>48&&a<150,on={side:!f,front:f,face_side:s,face_front:!s,profile:s&&!f&&Math.abs(a-87)<20};for(const [o,k,h] of parts)o.visible=on[k]&&(!h||inked)}
- function look(az,near){const a=az*Math.PI/180;if(near)head.getWorldPosition(v).add(new THREE.Vector3(0,.07,0));else v.set(0,.86,0);const t=2*Math.tan(12*Math.PI/180),d=(near?.55:2.15)/t*Math.max(1,(near?1:.62)/cam.aspect);ctl.target.copy(v);cam.position.set(v.x+Math.sin(a)*d,v.y+(near?0:.12),v.z+Math.cos(a)*d);ctl.update()}
+ function follow(){head.getWorldPosition(v);v.y+=.07;v.sub(ctl.target);ctl.target.add(v);cam.position.add(v)}
+ function look(az,close){near=!!close;const a=az*Math.PI/180;if(near)head.getWorldPosition(v).add(new THREE.Vector3(0,.07,0));else v.set(0,.86+high/2,0);const t=2*Math.tan(12*Math.PI/180),d=(near?.55:2.15+high)/t*Math.max(1,(near?1:.62)/cam.aspect);ctl.target.copy(v);cam.position.set(v.x+Math.sin(a)*d,v.y+(near?0:.12),v.z+Math.cos(a)*d);ctl.update()}
  for(const [n,a,f] of [['오른쪽',-90],['비스듬히',-35],['정면',0],['왼쪽',90],['뒤',180],['얼굴',-90,1]])btn('#view',n,()=>look(a,f));
  btn('#show','자동 회전',b=>{spin=!spin;ctl.autoRotate=spin;b.setAttribute('aria-pressed',spin)});
  const two_=btn('#show','명암',b=>{two.value=1-two.value;b.setAttribute('aria-pressed',!!two.value)}),ln=btn('#show','외곽선',b=>{const s=!inked;inked=s;hulls.forEach(h=>h.visible=s);b.setAttribute('aria-pressed',s)});two_.setAttribute('aria-pressed',true);ln.setAttribute('aria-pressed',true);
  function size(){const h=Math.max(200,innerHeight-$('#bar').offsetHeight);R.setSize(innerWidth,h);cam.aspect=innerWidth/h;cam.updateProjectionMatrix()}
  addEventListener('resize',size);size();first.click();look(-90);$('#msg').remove();
- const clock=new THREE.Clock();R.setAnimationLoop(()=>{const d=Math.min(clock.getDelta(),.1);if(run&&cur.moving){mix.update(d*speed);bar.value=cur.time}ctl.update();choose();R.render(scene,cam)});
+ const clock=new THREE.Clock();R.setAnimationLoop(()=>{const d=Math.min(clock.getDelta(),.1);if(run&&cur.moving){mix.update(d*speed);bar.value=cur.time}if(near&&high)follow();ctl.update();choose();R.render(scene,cam)});
  window.ready=true}
 main().catch(e=>{console.error(e);const m=$('#msg')||document.body.appendChild(Object.assign(document.createElement('div'),{id:'msg'}));m.textContent='3D 화면을 열지 못했습니다. 최신 Chrome이나 Edge로 열어 주세요.\n'+e.message});
 </script></body></html>

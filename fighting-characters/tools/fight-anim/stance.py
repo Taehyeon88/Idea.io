@@ -6,6 +6,7 @@ BOW, NECK, YAW = 15, -8, -6        # how far the head is lowered, the neck stays
 HIPS, TURN = (-.01, .0, .848), -14
 RANGE = -1.444  # where the opponent stands
 LEAD, REAR = ((.12, -.40), -14), ((-.13, .283), -38, 16)      # ball of the foot, yaw, heel
+HEM = {'.L': -15.5, '.R': 13.5}      # lowest ankle angle of each leg in the stance and the punch. the trousers were drawn on her in this range
 
 
 def idle(c, f, dz=0.):

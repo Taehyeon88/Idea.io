@@ -61,7 +61,7 @@ def opponent(rig):
     o = rig.copy(); o.name = 'Opponent_Rig'; col.objects.link(o)
     for p in o.pose.bones:
         for c in p.constraints:
-            c.target = o
+            if hasattr(c, 'target'): c.target = o
             if c.type == 'IK': c.pole_target = o
     for d in o.animation_data.drivers:
         for v in d.driver.variables: v.targets[0].id = o

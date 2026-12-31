@@ -33,7 +33,7 @@ class Clip:
             for c in ('ik_hand', 'ik_foot'): s.P[c + sd]['IK'] = 1.0
         s.act = bpy.data.actions.new(name); s.act.use_fake_user = True; ad.action = s.act
         for p in s.P:
-            if not p.name.startswith(('ik_', 'pole_', 'elbow.')) and p.name not in ('root', 'hips'): p.keyframe_insert('rotation_quaternion', frame=1)
+            if not p.name.startswith(('ik_', 'pole_', 'elbow.', 'hem.')) and p.name not in ('root', 'hips'): p.keyframe_insert('rotation_quaternion', frame=1)
             if 'IK' in p: p.keyframe_insert('["IK"]', frame=1)
         ad.action_slot = s.act.slots[0]; up()
 
