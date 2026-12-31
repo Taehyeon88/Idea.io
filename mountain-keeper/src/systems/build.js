@@ -1,0 +1,71 @@
+// 건축: 3미터 칸에 바닥, 벽, 지붕이 맞물린다. 벽과 지붕이 얼마나 막혔는지로 실내의 따뜻함을 정한다.
+import * as THREE from 'three';
+import { CS, WH, mesh, geo, woodMat, stoneMat, ghostMat, stones } from './props.js';
+import { BUILD } from './items.js';
+import { heightAt, slopeAt, CABIN } from '../world/terrain.js';
+import { U } from '../core/gl.js';
+import { clamp } from '../core/util.js';
+
+const GRID = ['floor', 'wall', 'window', 'door', 'roof', 'fence'], EDGE = new Set(['wall', 'window', 'door', 'fence']);
+const DIR = [[1, 0], [0, 1], [-1, 0], [0, -1]]; // +x, +z, -x, -z
+const normE = (i, k, e) => e === 2 ? [i - 1, k, 0] : e === 3 ? [i, k - 1, 1] : [i, k, e];
+const v = new THREE.Vector3();
+export class Builder {
+  constructor(G) { this.G = G; this.clusters = []; this.stations = []; this.group = new THREE.Group(); G.scene.add(this.group); this.ghost = null; this.sel = null; this.rot = 0; this.roofRot = 0; this.ring = stones.ring(); this.furn = stones.pile(0.62, 0.55, 1.5, 0.45, [0.3, 0.55]); this.hearthG = stones.pile(0.85, 0.5, 5.6, 0.42, [0.45, 0.85]); }
+  toLocal(c, x, z) { const dx = x - c.x, dz = z - c.z, s = Math.sin(c.yaw), q = Math.cos(c.yaw); return [dx * q - dz * s, dx * s + dz * q]; }
+  toWorld(c, lx, lz) { const s = Math.sin(c.yaw), q = Math.cos(c.yaw); return [c.x + lx * q + lz * s, c.z - lx * s + lz * q]; }
+  cluster(x, y, z, yaw) { const c = { x, y, z, yaw, map: new Map(), g: new THREE.Group() }; c.g.position.set(x, y, z); c.g.rotation.y = yaw; this.group.add(c.g); this.clusters.push(c); return c; }
+  key(t, i, k, e = 0) { return t === 'floor' ? `f${i},${k}` : t === 'roof' ? `r${i},${k}` : `e${i},${k},${e}`; }
+  place(c, t, i, k, e = 0) {
+    if (EDGE.has(t)) [i, k, e] = normE(i, k, e); const key = this.key(t, i, k, e); if (c.map.has(key)) return null; const p = { t, i, k, e, hp: 1 }, m = p.m = new THREE.Group(); m.add(mesh(t)); m.position.set(i * CS, 0, k * CS);
+    if (EDGE.has(t)) { m.position.x += DIR[e][0] * CS / 2; m.position.z += DIR[e][1] * CS / 2; if (e === 0) m.rotation.y = Math.PI / 2; if (t === 'door') { p.leaf = mesh('leaf'); p.leaf.position.set(-0.54, 0, 0); p.open = 0; p.want = 0; m.add(p.leaf); } if (t === 'fence') m.position.y = this.fenceY(c, m.position.x, m.position.z); }
+    if (t === 'roof') { m.rotation.y = [Math.PI / 2, 0, -Math.PI / 2, Math.PI][e]; p.ga = [mesh('gable'), mesh('gable')]; p.ga[0].position.x = 1.46; p.ga[1].position.x = -1.46; m.add(...p.ga); }
+    c.g.add(m); c.map.set(key, p); this.refresh(c); if (t === 'floor') { const [x, z] = this.toWorld(c, i * CS, k * CS); this.G.clearGrass?.(x, z, 2.3); } return p;
+  }
+  fenceY(c, lx, lz) { const [x, z] = this.toWorld(c, lx, lz), i = Math.round(lx / CS - 0.01), k = Math.round(lz / CS - 0.01); return c.map.has(`f${i},${k}`) ? 0 : heightAt(x, z) - c.y; }
+  remove(c, p) { c.g.remove(p.m); c.map.delete(this.key(p.t, p.i, p.k, p.e)); this.refresh(c); }
+  refresh(c) { for (const p of c.map.values()) if (p.t === 'roof') { const side = [[0, -1], [1, 0], [0, 1], [-1, 0]][p.e]; p.ga.forEach((g, s) => { const q = c.map.get(`r${p.i + side[0] * (s ? -1 : 1)},${p.k + side[1] * (s ? -1 : 1)}`); g.visible = !(q && q.e === p.e); }); } c.g.updateMatrixWorld(true); const px = U.uRoof.value.image.data; px.fill(0); this.clusters.slice(0, 4).forEach((q, n) => { U.uRoofM.value[n].set(q.x, q.z, Math.cos(q.yaw), Math.sin(q.yaw)); U.uRoofY.value.setComponent(n, q.y); for (const p of q.map.values()) if (p.t === 'roof' && Math.abs(p.i) < 8 && Math.abs(p.k) < 8) px[(p.k + 8) * 64 + n * 16 + p.i + 8] = 255; }); U.uRoof.value.needsUpdate = true; }
+  // ---------- 가구
+  station(t, x, z, yaw, o = {}) {
+    const s = { t, x, z, yaw, y: o.y ?? this.floorY(x, z), ...o }, g = s.m = new THREE.Group(); g.position.set(x, s.y, z); g.rotation.y = yaw;
+    if (t === 'fire') { g.add(mesh('fire'), mesh('', stoneMat, this.ring)); s.fuel = o.fuel ?? 0.6; s.fy = 0.25; } else if (t === 'hearth') { g.add(mesh('', stoneMat, this.hearthG)); const l = mesh('fire'); l.position.set(0, 0.06, 0.28); l.scale.setScalar(0.72); g.add(l); s.fuel = o.fuel ?? 0; s.fy = 0.28; s.fz = 0.28; s.top = 5.7; } else if (t === 'furnace') { g.add(mesh('', stoneMat, this.furn)); s.fuel = 0; s.fy = 0.25; s.fz = 0.35; s.top = 1.6; } else g.add(mesh(t));
+    if (t === 'trough') { s.hay = o.hay || 0; s.hm = mesh('hayin'); g.add(s.hm); } if (t === 'chest') s.inv = o.inv || {}; s.r = { bench: 0.95, bed: 0.9, chest: 0.6, trough: 0.8, fire: 0.65, hearth: 0.95, furnace: 0.8 }[t] || 0.5; this.group.add(g); this.stations.push(s); this.G.clearGrass?.(x, z, 1.4); return s;
+  }
+  // ---------- 땅과 벽
+  floorAt(x, z) { for (const c of this.clusters) { if (Math.abs(x - c.x) > 40 || Math.abs(z - c.z) > 40) continue; const [lx, lz] = this.toLocal(c, x, z), p = c.map.get(`f${Math.round(lx / CS)},${Math.round(lz / CS)}`); if (p) return c.y; } return -Infinity; }
+  floorY(x, z) { return Math.max(heightAt(x, z), this.floorAt(x, z)); }
+  collide(p, r, h = 1.7) { // p: {x,y,z} 를 벽 밖으로 밀어낸다
+    for (const c of this.clusters) { if (Math.abs(p.x - c.x) > 40 || Math.abs(p.z - c.z) > 40) continue; let [lx, lz] = this.toLocal(c, p.x, p.z), hit = false; const i0 = Math.round(lx / CS), k0 = Math.round(lz / CS);
+      for (let i = i0 - 1; i <= i0 + 1; i++) for (let k = k0 - 1; k <= k0 + 1; k++) for (const e of [0, 1]) { const q = c.map.get(`e${i},${k},${e}`); if (!q) continue; const by = q.t === 'fence' ? q.m.position.y : 0; if (p.y > c.y + by + (q.t === 'fence' ? 1.05 : WH + 1.2) || p.y + h < c.y + by) continue;
+        const cx = i * CS + DIR[e][0] * CS / 2, cz = k * CS + DIR[e][1] * CS / 2, segs = q.t === 'door' ? (q.open > 0.5 ? [[-1.03, 0.47], [1.03, 0.47]] : [[0, 1.5]]) : [[0, 1.5]]; for (const [o, hw] of segs) { const ex = e === 0 ? 0.15 : hw, ez = e === 0 ? hw : 0.15, x = cx + (e === 0 ? 0 : o), z = cz + (e === 0 ? -o : 0), nx = clamp(lx, x - ex, x + ex), nz = clamp(lz, z - ez, z + ez); let dx = lx - nx, dz = lz - nz, d = Math.hypot(dx, dz); if (d >= r) continue; if (d < 1e-4) { if (e === 0) { dx = lx > x ? 1 : -1; dz = 0; } else { dz = lz > z ? 1 : -1; dx = 0; } d = 1; lx = e === 0 ? x + dx * (ex + r) : lx; lz = e === 1 ? z + dz * (ez + r) : lz; } else { lx = nx + dx / d * r; lz = nz + dz / d * r; } hit = true; } }
+      if (hit) [p.x, p.z] = this.toWorld(c, lx, lz); }
+    for (const s of this.stations) { const dx = p.x - s.x, dz = p.z - s.z, d = Math.hypot(dx, dz), R = s.r * 0.75 + r; if (d < R && Math.abs(p.y - s.y) < 1.4 && d > 0.001) { p.x = s.x + dx / d * R; p.z = s.z + dz / d * R; } }
+  }
+  // 카메라가 벽이나 지붕을 뚫지 않게 그 점이 막혔는지 본다
+  blocked(x, y, z) { for (const c of this.clusters) { if (Math.abs(x - c.x) > 40 || Math.abs(z - c.z) > 40) continue; const [lx, lz] = this.toLocal(c, x, z), i = Math.round(lx / CS), k = Math.round(lz / CS), fx = lx - i * CS, fz = lz - k * CS, h = y - c.y; if (h < -0.05 && h > -0.4 && c.map.has(`f${i},${k}`)) return true; const rf = c.map.get(`r${i},${k}`); if (rf) { const t = [fx, fz, -fx, -fz][rf.e] / CS + 0.5, ry = WH + 1.55 * (1 - t); if (h > ry - 0.28 && h < ry + 0.3) return true; } if (h > 0 && h < WH + 0.1) for (const [e, a, b] of [[0, fx, 0], [2, -fx, 0], [1, fz, 0], [3, -fz, 0]]) if (a > CS / 2 - 0.32) { const q = c.map.get(`e${normE(i, k, e).join(',')}`); if (q && q.t !== 'fence' && !(q.t === 'door' && q.open > 0.5)) return true; } } return false; }
+  // 0: 한데, 1: 완전히 막힌 집
+  shelter(x, y, z) { for (const c of this.clusters) { const [lx, lz] = this.toLocal(c, x, z), i0 = Math.round(lx / CS), k0 = Math.round(lz / CS); if (!c.map.has(`f${i0},${k0}`) || Math.abs(y - c.y) > 1.5) continue; const seen = new Set([`${i0},${k0}`]), q = [[i0, k0]]; let open = 0, n = 0; while (q.length && n < 40) { const [i, k] = q.pop(); n++; const rf = c.map.get(`r${i},${k}`); if (!rf) open += 1; else if (rf.hp < 0.5) open += 0.5; for (let e = 0; e < 4; e++) { const w = c.map.get(`e${normE(i, k, e).join(',')}`); if (w && w.t !== 'fence') { if (w.t === 'door' && w.open > 0.3) open += 0.35; if (w.hp < 0.5) open += 0.5; continue; } const a = i + DIR[e][0], b = k + DIR[e][1]; if (!c.map.has(`f${a},${b}`)) { open += 0.8; continue; } const s = `${a},${b}`; if (!seen.has(s)) { seen.add(s); q.push([a, b]); } } } return clamp(1 - open / (1.2 + n * 0.45)); } return 0; }
+  // ---------- 짓기 화면
+  select(id) { this.sel = id; if (this.ghost) this.G.waterScene.remove(this.ghost); this.ghost = null; if (!id) return; const g = this.ghost = new THREE.Group(); this.okM ||= ghostMat(true); this.noM ||= ghostMat(false); const gm = id === 'fire' ? [geo('fire'), this.ring] : id === 'furnace' ? [this.furn] : [geo(id)]; for (const q of gm) { const m = new THREE.Mesh(q, this.okM); g.add(m); } this.G.waterScene.add(g); }
+  aim(P, yaw) { // 앞쪽 3미터 지점을 가장 가까운 자리에 맞춘다
+    if (!this.sel) return null; const t = this.sel, far = t === 'floor' ? 3.4 : 2.6, x = P.x + Math.sin(yaw) * far, z = P.z + Math.cos(yaw) * far; let r = null;
+    if (GRID.includes(t)) { let best = null, bd = 1e9; for (const c of this.clusters) { const [lx, lz] = this.toLocal(c, x, z), d = Math.hypot(lx, lz); let near = false; for (const p of c.map.values()) if (p.t === 'floor' && Math.hypot(p.i * CS - lx, p.k * CS - lz) < 4.6) { near = true; break; } if (near && d < bd) { bd = d; best = [c, lx, lz]; } }
+      if (best) { const [c, lx, lz] = best, i = Math.round(lx / CS), k = Math.round(lz / CS), fx = lx - i * CS, fz = lz - k * CS; if (EDGE.has(t)) { const cand = [[fx, 0], [fz, 1], [-fx, 2], [-fz, 3]].sort((a, b) => b[0] - a[0]); const e = cand[0][1], [a, b, q] = normE(i, k, e), ok = !c.map.has(`e${a},${b},${q}`) && (t === 'fence' || c.map.has(`f${a},${b}`) || c.map.has(`f${a + DIR[q][0]},${b + DIR[q][1]}`)); const px = a * CS + DIR[q][0] * CS / 2, pz = b * CS + DIR[q][1] * CS / 2; r = { c, i: a, k: b, e: q, ok, lx: px, lz: pz, ry: q === 0 ? Math.PI / 2 : 0, y: t === 'fence' ? this.fenceY(c, px, pz) : 0 }; }
+        else if (t === 'floor') { const adj = DIR.some(([a, b]) => c.map.has(`f${i + a},${k + b}`)), [wx, wz] = this.toWorld(c, i * CS, k * CS), hh = heightAt(wx, wz); r = { c, i, k, e: 0, ok: adj && !c.map.has(`f${i},${k}`) && hh < c.y + 0.25 && hh > c.y - 2.2, lx: i * CS, lz: k * CS, ry: 0, y: 0 }; }
+        else { const sup = DIR.some((_, e) => { const w = c.map.get(`e${normE(i, k, e).join(',')}`); return w && w.t !== 'fence'; }) || DIR.some(([a, b]) => c.map.has(`r${i + a},${k + b}`)); r = { c, i, k, e: this.roofRot, ok: sup && !c.map.has(`r${i},${k}`), lx: i * CS, lz: k * CS, ry: [Math.PI / 2, 0, -Math.PI / 2, Math.PI][this.roofRot], y: 0, why: sup ? '' : '받쳐 줄 벽이 먼저 있어야 한다' }; } }
+      else if (t === 'floor') { let mx = -1e9, mn = 1e9; for (const [a, b] of [[-1.4, -1.4], [1.4, -1.4], [-1.4, 1.4], [1.4, 1.4], [0, 0]]) { const h = heightAt(x + a, z + b); mx = Math.max(mx, h); mn = Math.min(mn, h); } r = { free: 1, x, z, y: mx + 0.16, yaw: yaw + this.rot, ok: mx - mn < 1.5 && this.G.water.surfaceAt(x, z) < mn, why: '땅이 너무 기울었거나 물이다' }; } else r = { free: 1, x, z, y: heightAt(x, z), yaw, ok: false, why: '바닥을 먼저 깔아야 한다' };
+      if (r.c) { const [wx, wz] = this.toWorld(r.c, r.lx, r.lz); r.x = wx; r.z = wz; r.wy = r.c.y + r.y; r.yaw = r.c.yaw + r.ry; } else r.wy = r.y;
+    } else { const y = this.floorY(x, z); r = { x, z, wy: y, yaw: yaw + Math.PI + this.rot, ok: slopeAt(x, z) < 0.6 && this.G.water.surfaceAt(x, z) < y && !this.stations.some(s => Math.hypot(s.x - x, s.z - z) < s.r + 0.6), st: 1, why: '자리가 좁거나 기울었다' }; }
+    const g = this.ghost; g.position.set(r.x, r.wy + 0.01, r.z); g.rotation.y = r.yaw; const m = r.ok ? this.okM : this.noM; g.children.forEach(q => { q.material = m; }); return this.last = r;
+  }
+  commit() { const r = this.last, t = this.sel; if (!r || !r.ok) return null; if (r.st) return this.station(t, r.x, r.z, r.yaw, { y: r.wy }); let c = r.c; if (!c) { c = this.cluster(r.x, r.y, r.z, r.yaw); return this.place(c, 'floor', 0, 0); } return this.place(c, t, r.i, r.k, r.e); }
+  nearestPiece(x, z, f, max = 2.4) { let b = null, bd = max; for (const c of this.clusters) { if (Math.abs(x - c.x) > 40 || Math.abs(z - c.z) > 40) continue; for (const p of c.map.values()) { if (!f(p)) continue; const [wx, wz] = this.toWorld(c, p.m.position.x, p.m.position.z), d = Math.hypot(wx - x, wz - z); if (d < bd) { bd = d; b = { c, p, x: wx, z: wz, d }; } } } return b; }
+  update(dt) { for (const c of this.clusters) for (const p of c.map.values()) { if (p.t === 'door') { p.open += (p.want - p.open) * Math.min(1, dt * 6); p.leaf.rotation.y = -p.open * 1.75; } if (p.shake > 0) { p.shake -= dt; p.m.position.y = Math.abs(Math.sin(p.shake * 40)) * 0.05 * Math.min(1, p.shake); } } for (const s of this.stations) if (s.hm) s.hm.visible = s.hay > 0; }
+  // ---------- 무너진 오두막
+  cabin() { const c = this.cluster(CABIN.x, CABIN.y + 0.34, CABIN.z, 0.35); this.home = c; for (let i = -1; i <= 1; i++) for (let k = 0; k <= 1; k++) this.place(c, 'floor', i, k);
+    for (let i = -1; i <= 1; i++) { this.place(c, i === 1 ? 'window' : 'wall', i, 0, 3); this.place(c, i === 0 ? 'door' : 'window', i, 1, 1); } this.place(c, 'wall', -1, 0, 2); this.place(c, 'wall', -1, 1, 2); this.place(c, 'wall', 1, 0, 0); /* 동쪽 벽 하나와 지붕 넷이 무너졌다 */
+    this.place(c, 'roof', -1, 0, 3); this.place(c, 'roof', -1, 1, 1); const [hx, hz] = this.toWorld(c, -3.75, 0.0); this.station('hearth', hx, hz, c.yaw + Math.PI / 2, { y: c.y }); const [bx, bz] = this.toWorld(c, 0.3, -0.35); this.station('bed', bx, bz, c.yaw + Math.PI / 2, { y: c.y }); const [cx, cz] = this.toWorld(c, 3.7, -0.7); this.station('chest', cx, cz, c.yaw - Math.PI / 2, { y: c.y, inv: { fiber: 4, flint: 2, stone: 3 } }); return c; }
+  save() { return { c: this.clusters.map(c => ({ x: c.x, y: c.y, z: c.z, yaw: c.yaw, p: [...c.map.values()].map(p => [p.t, p.i, p.k, p.e, p.want || 0, p.hp]) })), s: this.stations.map(({ t, x, y, z, yaw, fuel, hay, inv, keep }) => ({ t, x, y, z, yaw, fuel, hay, inv, keep })) }; }
+  load(d) { for (const c of this.clusters) this.group.remove(c.g); for (const s of this.stations) this.group.remove(s.m); this.clusters = []; this.stations = []; for (const q of d.c) { const c = this.cluster(q.x, q.y, q.z, q.yaw); for (const [t, i, k, e, o, hp = 1] of q.p) { const p = this.place(c, t, i, k, e); if (p) { p.hp = hp; if (o) p.want = p.open = o; } } } this.home = this.clusters[0]; for (const s of d.s) this.station(s.t, s.x, s.z, s.yaw, s); }
+}
+export const buildInfo = id => BUILD.find(b => b.id === id);
