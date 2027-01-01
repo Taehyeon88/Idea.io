@@ -17,7 +17,7 @@ button:focus-visible,input:focus-visible{outline:2px solid #D55766;outline-offse
 <script>
 const $=s=>document.querySelector(s),b64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
 const unzip=async s=>new Response(new Blob([b64(s)]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
-const CLIP={idle:'대기',punch:'정권',run:'달리기','run-start':'달리기 출발','run-stop':'달리기 멈춤','run-all':'출발부터 멈춤까지',jump:'점프',guard:'방어'},POSE={Rest_APose:'기본',Stance_Front:'정면 서기',Idle_Ready:'전투 자세',Test_Punch:'지르기',Test_Squat_Guard:'낮은 방어',Test_Arms_Up:'팔 들기',Stand_Arms_Down:'차렷'},FRONT=['Rest_APose','Stance_Front','Idle_Ready','Stand_Arms_Down'];
+const CLIP={idle:'대기',punch:'정권',run:'달리기','run-start':'달리기 출발','run-stop':'달리기 멈춤','run-all':'출발부터 멈춤까지',jump:'점프',guard:'방어','skill-a':'A 앞손','skill-b':'B 뒷손','skill-c':'C 하단차기','combo-ac':'콤보 A→C','combo-abac':'콤보 A→B→A→C'},POSE={Rest_APose:'기본',Stance_Front:'정면 서기',Idle_Ready:'전투 자세',Test_Punch:'지르기',Test_Squat_Guard:'낮은 방어',Test_Arms_Up:'팔 들기',Stand_Arms_Down:'차렷'},FRONT=['Rest_APose','Stance_Front','Idle_Ready','Stand_Arms_Down'];
 function btn(box,label,fn){const b=document.createElement('button');b.textContent=label;b.setAttribute('aria-pressed','false');b.onclick=()=>fn(b);$(box).append(b);return b}
 const only=(b,sel)=>{document.querySelectorAll(sel).forEach(x=>x.setAttribute('aria-pressed',x===b))};
 async function main(){

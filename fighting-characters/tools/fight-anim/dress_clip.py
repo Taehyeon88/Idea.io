@@ -1,6 +1,7 @@
-"""blender -b <clip.blend> -P dress_clip.py -- [loop] [hem]     finish a clip built on a full character model
+"""blender -b <clip.blend> -P dress_clip.py -- [loop] [hem] [sleeves]     finish a clip built on a full character model
 bakes coat, hair and sash follow-through, turns the opponent back into a plain grey dummy, keeps the palette colours exact.
 hem: for clips that point the toes. the trouser hem hangs from the shin instead of being dragged down by the foot
+sleeves: for clips that turn the shoulders far. the empty sleeves stay on the coat, or the white piping drawn across both is torn
 a clip between two others names them in act['from'] and act['to']: their finished files must lie in the same folder
 run it again after editing body keys"""
 import bpy, sys
@@ -28,9 +29,10 @@ if 'travel' in act:      # she speeds up or slows down. the cloth joins the clip
         x = b.actions[0]; return x, 1, int(x.frame_range[1]), x.get('speed', 0.)      # a dressed loop ends on its first pose again
     more = dict(before=clip(act['from']), after=clip(act['to']), stride=act['stride'])
 home = 12 if more else min(20, (sc.frame_end - sc.frame_start) // 4) if back else 0
-swing.bake(rig, act, sc.frame_start, sc.frame_end + ('loop' in sys.argv), 'loop' in sys.argv, home=home, speed=speed, **more)
+swing.bake(rig, act, sc.frame_start, sc.frame_end + ('loop' in sys.argv), 'loop' in sys.argv, home=home, speed=speed, tied='sleeves' in sys.argv, **more)
 if more:
     for x in (more['before'][0], more['after'][0]): bpy.data.actions.remove(x)
 for o in ms: o.hide_viewport = False
-for l in bpy.data.lights: l.energy *= .72      # the floor was lit for the dummy's darker exposure
+if sc.view_settings.exposure:      # the floor was lit for the dummy's darker exposure. a second run must not dim it again
+    for l in bpy.data.lights: l.energy *= .72
 sc.view_settings.exposure = 0; sc.frame_set(1); bpy.ops.wm.save_mainfile(compress=True); print('dressed', act.name, sc.frame_start, sc.frame_end)

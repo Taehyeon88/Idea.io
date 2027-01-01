@@ -25,9 +25,9 @@ def chains(rig):
 
 
 class Sim:
-    def __init__(s, rig, speed=0.):
-        """speed: metres per second she travels while the clip runs on the spot. above 0 the cloth streams back and makes room for swinging arms"""
-        s.rig = rig; s.speed = speed; s.gain = 0.; s.vary = False; s.still = {}; s.phase = s.fall = s.air = 0.; s.lay = False; s.C = chains(rig); s.B = rig.data.bones; s.p = {}; s.old = {}; s.last = {}
+    def __init__(s, rig, speed=0., tied=False):
+        """speed: metres per second she travels while the clip runs on the spot. above 0 the cloth streams back and makes room for swinging arms. tied: the empty sleeves never part from the coat"""
+        s.rig = rig; s.speed = speed; s.tied = tied; s.gain = 0.; s.vary = False; s.still = {}; s.phase = s.fall = s.air = 0.; s.lay = False; s.C = chains(rig); s.B = rig.data.bones; s.p = {}; s.old = {}; s.last = {}
         s.rest = {k: [s.B[n].head_local.copy() for n in v] + [s.B[v[-1]].tail_local.copy()] for k, v in s.C.items()}; s.caps = []
         for a, b, r in CAPS:
             for sd in (('.L', '.R') if a in ('thigh', 'shin') else ('',)): s.caps.append((a + sd, b + sd, r))
@@ -81,7 +81,7 @@ class Sim:
                     s.clear(p, *arms[k[-1]], s.run)
                     for i in range(1, len(p)): d = p[i] - p[i - 1]; p[i] = p[i - 1] + d * (L[i - 1] / max(d.length, 1e-6))
         s.between(caps[:4])
-        firm = max(s.run, s.air)
+        firm = 1 if s.tied else max(s.run, s.air)
         if firm: s.ride('coat_L', 'sleeve_L', firm); s.ride('coat_R', 'sleeve_R', firm)      # the empty sleeves move with the coat, so lines drawn across both stay whole
         free = max(s.run, min(1, s.fall / 2))      # in a run or a fall the hair flies up off her back and settles on it again afterwards
         if s.lay and free < 1: s.ride('coat_B', 'hair_B', 1 - free)      # left to itself the hair cuts through the coat
@@ -188,12 +188,12 @@ def settle(rig, act, frame=1):
     for n, q in s.quats().items(): p = rig.pose.bones[n]; p.rotation_mode = 'QUATERNION'; p.rotation_quaternion = q; p.keyframe_insert('rotation_quaternion', frame=frame)
 
 
-def bake(rig, act, first, last, loop=False, every=2, home=0, speed=0., stride=0., before=None, after=None):
+def bake(rig, act, first, last, loop=False, every=2, home=0, speed=0., stride=0., before=None, after=None, tied=False):
     """every: key spacing in frames. loop: run the clip a few times and keep the last round, so the seam closes. last shows the first pose again.
-    speed: metres per second of a run on the spot. a list when it changes, one value per frame. stride: metres in one round of the run
+    speed: metres per second of a run on the spot. a list when it changes, one value per frame. stride: metres in one round of the run. tied: see Sim
     before, after: the looping clips she comes from and goes into, (action, first, last, speed). the cloth arrives moving as in the first and leaves as in the second
     home: over the last frames ease the cloth into its first shape, so a clip that returns to its start hands over without a pop"""
-    sc = bpy.context.scene; use(rig, act); names = [n for v in chains(rig).values() for n in v]; wipe(act, names); V = list(speed) if hasattr(speed, '__len__') else None; s = Sim(rig, V[0] if V else speed); s.lay = True; K = {}; fall = falls(rig, first, last, loop) if not speed else {}
+    sc = bpy.context.scene; use(rig, act); names = [n for v in chains(rig).values() for n in v]; wipe(act, names); V = list(speed) if hasattr(speed, '__len__') else None; s = Sim(rig, V[0] if V else speed, tied); s.lay = True; K = {}; fall = falls(rig, first, last, loop) if not speed else {}
     if V: gain = np.gradient(V) * sc.render.fps; gone = np.concatenate([[0], np.cumsum((np.array(V[1:]) + V[:-1]) / 2)]) / sc.render.fps; gone -= gone[-1] if V[-1] > V[0] else 0      # the ripple in the hair counts from where the run is joined
     if before:
         b, f0, f1, s.speed = before; use(rig, b); sc.frame_set(f0); bpy.context.view_layer.update(); s.step(240)
