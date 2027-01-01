@@ -1,6 +1,8 @@
-"""blender -b <clip.blend> -P dress_clip.py -- [loop] [hem]     finish a clip built on a full character model
+"""blender -b <clip.blend> -P dress_clip.py -- [loop] [hem] [sleeves]     finish a clip built on a full character model
 bakes coat, hair and sash follow-through, turns the opponent back into a plain grey dummy, keeps the palette colours exact.
 hem: for clips that point the toes. the trouser hem hangs from the shin instead of being dragged down by the foot
+sleeves: for clips that turn the shoulders far. the empty sleeves stay on the coat, or the white piping drawn across both is torn
+a clip between two others names them in act['from'] and act['to']: their finished files must lie in the same folder
 run it again after editing body keys"""
 import bpy, sys
 from pathlib import Path
@@ -18,7 +20,19 @@ ms = [o for o in bpy.data.objects if o.type == 'MESH' and not o.hide_viewport]
 for o in ms: o.hide_viewport = True
 def pose(f): sc.frame_set(f); bpy.context.view_layer.update(); return [rig.pose.bones[b].head.copy() for b in ('hips', 'head', 'hand.L', 'hand.R', 'foot.L', 'foot.R')]
 back = max((a - b).length for a, b in zip(pose(sc.frame_start), pose(sc.frame_end))) < .002      # the body returns to its first pose: so must the cloth
-swing.bake(rig, act, sc.frame_start, sc.frame_end + ('loop' in sys.argv), 'loop' in sys.argv, home=min(20, (sc.frame_end - sc.frame_start) // 4) if back else 0, speed=act.get('speed', 0.))      # speed: a run on the spot, set by its build script
+speed, more = act.get('speed', 0.), {}      # speed: a run on the spot, set by its build script
+if 'travel' in act:      # she speeds up or slows down. the cloth joins the clips before and after
+    import numpy as np
+    speed = [float(x) for x in np.gradient(np.array(act['travel'])) * sc.render.fps]
+    def clip(name):
+        with bpy.data.libraries.load(str(Path(bpy.data.filepath).parent / f'torami-rei-{name.lower()}-model.blend')) as (a, b): b.actions = [n for n in a.actions if n == 'Rei_' + name]
+        x = b.actions[0]; return x, 1, int(x.frame_range[1]), x.get('speed', 0.)      # a dressed loop ends on its first pose again
+    more = dict(before=clip(act['from']), after=clip(act['to']), stride=act['stride'])
+home = 12 if more else min(20, (sc.frame_end - sc.frame_start) // 4) if back else 0
+swing.bake(rig, act, sc.frame_start, sc.frame_end + ('loop' in sys.argv), 'loop' in sys.argv, home=home, speed=speed, tied='sleeves' in sys.argv, **more)
+if more:
+    for x in (more['before'][0], more['after'][0]): bpy.data.actions.remove(x)
 for o in ms: o.hide_viewport = False
-for l in bpy.data.lights: l.energy *= .72      # the floor was lit for the dummy's darker exposure
+if sc.view_settings.exposure:      # the floor was lit for the dummy's darker exposure. a second run must not dim it again
+    for l in bpy.data.lights: l.energy *= .72
 sc.view_settings.exposure = 0; sc.frame_set(1); bpy.ops.wm.save_mainfile(compress=True); print('dressed', act.name, sc.frame_start, sc.frame_end)
