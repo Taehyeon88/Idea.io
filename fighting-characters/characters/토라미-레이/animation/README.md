@@ -1,21 +1,19 @@
 # 토라미 레이 3D 애니메이션
 
-동작 초안이다. 모두 `(제안)`이다. 이름에 `-model`이 붙은 파일은 [실제 캐릭터 모델](../model/README.md)에 같은 동작을 얹고 코트, 머리, 띠의 흔들림을 더한 것이고, 나머지는 더미로 만든 것이다.
+동작 초안이다. 모두 `(제안)`이다. 이름에 `-model`이 붙은 파일은 [실제 캐릭터 모델](../model/README.md)에 같은 동작을 얹고 코트, 머리, 띠의 흔들림을 더한 것이고, 나머지는 더미로 만든 것이다. 움직임은 브라우저에서 [3D 돌려보기](../torami-rei-viewer.html)로 본다. 실제 모델의 영상은 따로 만들지 않는다.
 
 | 파일 | 용도 |
 |---|---|
-| `torami-rei-idle-model.mp4`, `.blend` | 실제 모델의 대기. 세 번 반복, 실루엣 한 번 |
-| `torami-rei-punch-model.mp4`, `.blend` | 실제 모델의 정권. 실제 속도 네 번, 1/4 속도 한 번, 실루엣 두 번 |
-| `torami-rei-walk-model.mp4` | 실제 모델의 걷기. 대기, 앞으로 네 걸음, 멈춤, 뒤로 네 걸음을 이어서 옆모습 두 번, 비스듬히 두 번, 1/4 속도 한 번, 실루엣 한 번 |
+| `torami-rei-idle-model.blend` | 실제 모델의 대기 |
+| `torami-rei-punch-model.blend` | 실제 모델의 정권 |
 | `torami-rei-walk-model.blend`, `torami-rei-walk-back-model.blend` | 앞으로 걷기와 뒤로 걷기. 제자리에서 도는 반복 동작 |
-| `torami-rei-walk-show-model.blend` | 위 영상의 장면. 보여 주기용이라 게임에는 쓰지 않는다 |
-| `torami-rei-run-model.mp4`, `.blend` | 실제 모델의 달리기. 옆모습 여섯 번, 비스듬히 여섯 번, 1/4 속도 두 번, 실루엣 네 번 |
-| `torami-rei-run-ends-model.mp4`, `torami-rei-run-start-model.blend`, `torami-rei-run-stop-model.blend` | 실제 모델의 달리기 출발과 멈춤. 출발, 달리기 세 바퀴, 멈춤을 이어서 옆모습 두 번, 비스듬히 두 번. 그다음 출발과 멈춤을 1/4 속도로 한 번, 실루엣 한 번 |
-| `torami-rei-jump-model.mp4`, `.blend` | 실제 모델의 점프. 옆모습 네 번, 비스듬히 네 번, 1/4 속도 한 번, 실루엣 두 번. 뛰는 높이가 보이도록 카메라를 뒤로 물렸다 |
-| `torami-rei-guard-model.mp4`, `.blend` | 실제 모델의 서서 막기. 상대의 중단차기를 받는다. 옆모습 네 번, 비스듬히 네 번, 1/4 속도 한 번, 실루엣 두 번 |
-| `torami-rei-combo-model.mp4` | 실제 모델의 스킬과 콤보. 위에 지금 나오는 스킬을 표시한다. 스킬 A와 B 세 번씩, C 두 번, 콤보 A > C 세 번, A > B > A > C 네 번과 1/4 속도 한 번, 두 콤보를 비스듬히 두 번과 세 번, 실루엣 두 번 |
-| `torami-rei-skill-a-model.blend`, `-skill-b-`, `-skill-c-`, `-combo-ac-`, `-combo-abac-` | 위 동작의 원본. 콤보를 직접 고치지 않는다. 스킬의 원본인 `tools/fight-anim/skills.py`를 고치고 다시 만든다 |
-| `torami-rei-unity-toon.mp4` | [유니티 툰 셰이딩 시험](../../../tools/unity-toon/README.md). 대기를 1초 60장으로 한 번, 12장으로 두 번, 정권을 1초 60장으로 세 번, 15장으로 세 번, 앞뒤로 걷기를 옆모습 두 번과 비스듬히 한 번, 달리기를 1초 60장으로 여덟 번, 출발부터 멈춤까지 이어서 두 번, 점프와 방어를 1초 60장으로 네 번씩. 그다음 스킬 A, B, C와 콤보 A > C를 두 번씩, 콤보 A > B > A > C를 옆모습 세 번, 비스듬히 세 번, 1/4 속도 한 번, 1초 15장으로 두 번 |
+| `torami-rei-walk-show-model.blend` | 대기, 앞으로 네 걸음, 멈춤, 뒤로 네 걸음을 이은 장면. 보여 주기용이라 게임에는 쓰지 않는다 |
+| `torami-rei-run-model.blend` | 실제 모델의 달리기 |
+| `torami-rei-run-start-model.blend`, `torami-rei-run-stop-model.blend` | 실제 모델의 달리기 출발과 멈춤 |
+| `torami-rei-jump-model.blend` | 실제 모델의 점프 |
+| `torami-rei-guard-model.blend` | 실제 모델의 서서 막기. 상대의 중단차기를 받는다 |
+| `torami-rei-skill-a-model.blend`, `-skill-b-`, `-skill-c-`, `-combo-ac-`, `-combo-abac-` | 실제 모델의 스킬 A, B, C와 콤보 A > C, A > B > A > C. 콤보를 직접 고치지 않는다. 스킬의 원본인 `tools/fight-anim/skills.py`를 고치고 다시 만든다 |
+| `torami-rei-unity-toon.mp4` | [유니티 툰 셰이딩 시험](../../../tools/unity-toon/README.md). 대기를 1초 60장으로 한 번, 12장으로 두 번, 정권을 1초 60장으로 세 번, 15장으로 세 번, 앞뒤로 걷기를 옆모습 두 번과 비스듬히 한 번, 달리기를 1초 60장으로 여덟 번, 출발부터 멈춤까지 이어서 두 번, 점프와 방어를 1초 60장으로 네 번씩. 그다음 스킬 A와 B를 세 번씩, C를 두 번, 콤보 A > C를 세 번, 콤보 A > B > A > C를 옆모습 네 번, 비스듬히 두 번, 1/4 속도 한 번 |
 | `torami-rei-idle.mp4` | 대기 바로 보기. 부드럽게 세 번, 끊어서 두 번, 실루엣 한 번 |
 | `torami-rei-idle.blend` | 대기 원본. 여기서 고친다. |
 | `torami-rei-punch.mp4` | 정권 바로 보기. 실제 속도 두 번, 1/4 속도 한 번, 실루엣 한 번 |
