@@ -34,7 +34,8 @@ class CharacterImporter : AssetPostprocessor
     void OnPreprocessTexture()
     {
         if (!Mine) return;
-        var t = (TextureImporter)assetImporter; t.textureCompression = TextureImporterCompression.Uncompressed; t.maxTextureSize = 4096; t.anisoLevel = 8; t.mipmapEnabled = true;
+        var t = (TextureImporter)assetImporter; t.textureCompression = TextureImporterCompression.Uncompressed; if (assetPath.Contains("/words/")) { t.npotScale = TextureImporterNPOTScale.None; t.alphaIsTransparency = true; t.wrapMode = TextureWrapMode.Clamp; }      // 글자는 그림의 가로세로 비를 그대로 쓴다
+        t.maxTextureSize = 4096; t.anisoLevel = 8; t.mipmapEnabled = true;
     }
 
     void OnPostprocessModel(GameObject g)

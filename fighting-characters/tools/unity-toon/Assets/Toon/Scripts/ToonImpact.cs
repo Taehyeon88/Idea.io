@@ -12,11 +12,12 @@ public class ToonImpact : MonoBehaviour
 {
     [Serializable] public class Blow { public string name; public float time, first; public int level, stop, slow; public float[] land; public Vector3[] path; }
     [Serializable] public class Act { public string clip; public GameObject bag; public AnimationClip motion; [Tooltip("샌드백이 가장 멀리 간 거리(m)")] public float far; [Tooltip("뛰어오르는 높이(m)")] public float high; public Blow[] blows = Array.Empty<Blow>(); [Tooltip("먼지, 막기, 움직이는 소리")] public Spot[] spots = Array.Empty<Spot>(); [Tooltip("프레임마다 나아간 거리(m). 먼지가 그만큼 뒤로 흘러간다")] public float[] gone = Array.Empty<float>(); public bool loop; }
-    [Serializable] public class Spot { public string kind, sound; public float time, size, shake, volume; public int stop, seed; public bool back; public Vector3 at; }
+    [Serializable] public class Spot { public string kind, sound; public float time, size, shake, volume; public int stop, seed; public bool back, man; public Vector3 at; }
     [Serializable] public class Sound { public string name; public AudioClip[] takes; }
     [Serializable] public class Grade { public float ink, life, shake, zoom; public string hit; public float hitVolume, airVolume; }
 
     public ToonCharacter target; public List<Act> acts = new(); public List<Sound> sounds = new();
+    [Tooltip("등장과 승리의 장면. 없어도 된다")] public ToonScene scene;
     public bool effects = true, bag = true, sound = true;
     [Tooltip("등급마다: 조각의 크기, 남는 프레임, 카메라 흔들림(세로 540줄 기준), 다가가는 정도, 소리")] public Grade[] grades =
     {
@@ -38,7 +39,7 @@ public class ToonImpact : MonoBehaviour
     Act Now => target && target.clip >= 0 && target.clip < target.clips.Count && target.clips[target.clip] ? Find(target.clips[target.clip].name) : null;
 
     /// <summary>레이가 먼저 끝나도 샌드백이 다 쓰러질 때까지 둔다</summary>
-    public float Length(AnimationClip c) { var a = Find(c.name); return a != null && a.motion ? Mathf.Max(c.length, a.motion.length) : c.length; }
+    public float Length(AnimationClip c) { var a = Find(c.name); float hold = scene ? scene.Hold(c.name) : 0; return hold + (a != null && a.motion ? Mathf.Max(c.length, a.motion.length) : c.length); }
 
     /// <summary>그림을 끊어 보여 줄 때 다시 세기 시작하는 때. 닿은 다음 프레임부터 세지 않으면 타격 그림이 연출보다 늦거나 빠지기도 한다</summary>
     public float Beat(AnimationClip c, float t) { float b = 0; var a = Find(c.name); if (a != null) foreach (float h in a.blows.Select(x => x.time).Concat(a.spots.Where(x => x.shake > 0).Select(x => x.time))) { float k = h + 1 / Fps; if (t >= k - 1e-4f) b = Mathf.Max(b, k); } return b; }
@@ -70,6 +71,7 @@ public class ToonImpact : MonoBehaviour
     {
         Calm(); var a = Now;
         foreach (var x in acts) if (x.bag && x.bag.activeSelf != (bag && x == a)) x.bag.SetActive(bag && x == a);
+        if (scene && target.clip >= 0 && target.clips[target.clip]) scene.Show(target.clips[target.clip].name, t, target.Stepped(t), cam, effects);
         if (a != null && bag) PoseBag(a, target.Stepped(t)); if (a == null || !effects) { Clear(under); Clear(over); return; }
 
         var X = transform.InverseTransformVector(cam.transform.right).normalized; var Y = transform.InverseTransformVector(cam.transform.up).normalized; var low = new Sheet(X, Y); var high = new Sheet(X, Y); int f = Mathf.RoundToInt(t * Fps);
@@ -135,11 +137,25 @@ public class ToonImpact : MonoBehaviour
     static void Clear(Renderer r) { if (r) r.enabled = false; }
 
     /// <summary>한 장의 먹 그림. 캐릭터 기준 자리에 카메라를 보는 평면으로 그린다</summary>
-    class Sheet
+    public class Sheet
     {
         readonly List<Vector3> v = new(); readonly List<Color> c = new(); readonly Vector3 X, Y;
         public Sheet(Vector3 x, Vector3 y) { X = x; Y = y; }
         void Tri(Vector3 a, Vector3 b, Vector3 d, Color k) { v.Add(a); v.Add(b); v.Add(d); c.Add(k); c.Add(k); c.Add(k); }
+
+        Vector3 At(Vector3 o, Vector2 p) => o + X * p.x + Y * p.y;
+        public void Disc(Vector3 o, float r, Color k) { const int n = 20; for (int i = 0; i < n; i++) { float a = i * 2 * Mathf.PI / n, b = (i + 1) * 2 * Mathf.PI / n; Tri(o, At(o, new Vector2(Mathf.Cos(a), Mathf.Sin(a)) * r), At(o, new Vector2(Mathf.Cos(b), Mathf.Sin(b)) * r), k); } }
+        public void Fan(Vector3 o, Vector2[] rim, Vector2 mid, Color k) { for (int i = 0; i < rim.Length; i++) Tri(At(o, mid), At(o, rim[i]), At(o, rim[(i + 1) % rim.Length]), k); }
+        /// <summary>가운데에서 바깥으로 옅어지는 빛</summary>
+        public void Halo(Vector3 o, float r, Color k, float amount)
+        {
+            void Put(Vector3 p, float a) { v.Add(p); var q = k; q.a = a * amount; c.Add(q); }
+            const int n = 24; foreach (var (r0, a0, r1, a1) in new[] { (0f, 1f, .4f, .45f), (.4f, .45f, 1f, 0f) }) for (int i = 0; i < n; i++)
+            {
+                Vector2 D(int j) { float a = j * 2 * Mathf.PI / n; return new Vector2(Mathf.Cos(a), Mathf.Sin(a)) * r; }
+                Vector3 p = At(o, D(i) * r0), q = At(o, D(i + 1) * r0), s = At(o, D(i) * r1), w = At(o, D(i + 1) * r1); Put(p, a0); Put(s, a1); Put(w, a1); Put(p, a0); Put(w, a1); Put(q, a0);
+            }
+        }
 
         public void Burst(Vector3 o, float s, int age, float life, uint seed, Color coral, Color ink, Color paper)
         {
@@ -232,7 +248,7 @@ public class ToonImpact : MonoBehaviour
             var g = grades[b.level - 1]; yield return (Mathf.Max(0, b.time - .13f), "swing", g.airVolume, true); yield return (b.time, g.hit, g.hitVolume, false);
             for (int i = 0; i < b.land.Length; i++) yield return (b.land[i], "fall", i == 0 ? .6f : .22f, false);
         }
-        foreach (var m in a.spots) if (!string.IsNullOrEmpty(m.sound)) yield return (m.time, m.sound, m.volume, true);
+        foreach (var m in a.spots) if (!string.IsNullOrEmpty(m.sound) && !(m.man && scene && !scene.man)) yield return (m.time, m.sound, m.volume, true);
     }
 
     void Listen(float t)

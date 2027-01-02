@@ -11,7 +11,7 @@
 1. Unity Hub에서 `Add project from disk`로 이 폴더(`tools/unity-toon`)를 연다.
 2. `Assets/Scenes/ToonTest`를 열고 재생 버튼을 누른다.
 3. 왼쪽 버튼으로 동작과 1초에 보여 줄 그림 수를 고른다. 왼쪽 끌기는 회전, 오른쪽 끌기는 높이, 휠은 거리다.
-4. 공격을 고르면 샌드백이 나온다. `타격 연출`, `소리`, `샌드백`을 따로 끌 수 있다.
+4. 공격을 고르면 샌드백이 나온다. `타격 연출`, `소리`, `샌드백`, `임시 조직원`을 따로 끌 수 있다.
 
 ## 무엇이 그림처럼 보이게 하나
 
@@ -22,6 +22,7 @@
 | 캐릭터 전용 빛, 끊어 재생, 보는 방향에 맞는 부품 고르기 | `Assets/Toon/Scripts/ToonCharacter.cs` |
 | 외곽선이 모서리에서 갈라지지 않게 하기 | `Assets/Toon/Editor/CharacterImporter.cs` |
 | 샌드백, 먹 조각, 번쩍임, 카메라, 타격음 | `Assets/Toon/Scripts/ToonImpact.cs`, `Assets/Toon/Shaders/Impact.shader` |
+| 등장과 승리의 담배, 불, 연기, 대사, FIGHT, 임시 조직원. 대기의 연기 | `Assets/Toon/Scripts/ToonScene.cs`, `Assets/Toon/Shaders/Word.shader` |
 | 재질과 장면 만들기 (메뉴 `Toon`) | `Assets/Toon/Editor/ToonSetup.cs` |
 
 외곽선은 URP 렌더러에 `InkFeature`가 있어야 나온다. 다른 프로젝트로 옮길 때는 `Assets/Toon`과 캐릭터 폴더를 복사하고 쓰는 렌더러에 이 기능을 추가한다. 톤 매핑을 켜면 팔레트 색이 달라진다.
@@ -32,6 +33,10 @@
 
 - 때와 자리는 `bag/<동작>.json`에서 온다. Blender에서 내보낼 때 함께 만들어지므로 직접 고치지 않는다.
 - 방어와 발밑의 먼지, 발소리는 `marks/<동작>.json`에서 온다. `characters/토라미-레이/animation/marks.json`을 고치고 그 동작을 다시 내보내면 만들어진다.
+- 등장, 승리, 대기의 장면은 `scenes/<동작>.json`에서 온다. 담배가 지나는 자리, 연기 알갱이, 임시 조직원의 자세를 Blender에서 미리 계산한 것이라 직접 고치지 않는다. 그리는 방법은 `viewer.html`과 같으니 한쪽을 고치면 다른 쪽도 고친다.
+- FIGHT, 붓질, 대사는 `words/`의 그림이다. 대사를 바꾸면 그 동작을 다시 내보낸 뒤 `python make_words.py Assets/Characters/ToramiRei`를 실행한다.
+- 승리에서 돌아선 뒤의 담담한 얼굴은 `Face_Front_Calm.asset`이다. 장면을 다시 만들 때 함께 만들어진다.
+- `임시 조직원`을 끄면 라이터의 불과 소리도 함께 빠진다. 조직원 모델이 생기면 바꿀 자리다.
 - 소리는 `audio/<이름>_<숫자>.wav`다. 같은 이름이 여러 개면 돌려 쓴다. 소리가 나오기까지 걸리는 시간만큼 0.02초 먼저 낸다.
 - 카메라는 자리를 옮기지 않고 투영 행렬로 화면을 잘라 다가가고 흔든다. 다른 카메라 코드와 함께 써도 자리가 어긋나지 않는다.
 - 몸은 1초에 12장으로 끊어도 연출은 60장으로 움직인다. 닿은 다음 프레임에서 그림을 다시 세어 타격 그림이 늦지 않게 한다.
@@ -66,7 +71,7 @@ blender -b --factory-startup ../../characters/토라미-레이/model/torami-rei.
 blender -b --factory-startup ../../characters/토라미-레이/animation/torami-rei-idle-model.blend -P export_unity.py -- clip Assets/Characters/ToramiRei
 ```
 
-샌드백이 있는 공격은 `bag/`에 샌드백의 FBX와 타격 시각(`.json`)도 저장한다. `marks.json`에 있는 동작은 `marks/`에 먼지와 소리의 시각도 저장한다. 그다음 메뉴로 장면을 다시 만든다.
+샌드백이 있는 공격은 `bag/`에 샌드백의 FBX와 타격 시각(`.json`)도 저장한다. `marks.json`에 있는 동작은 `marks/`에 먼지와 소리의 시각도 저장한다. 등장, 승리, 대기는 `scenes/`에 장면도 저장한다(`export_scene.py`). 그다음 메뉴로 장면을 다시 만든다.
 
 버텍스 컬러에 그림 정보를 담는다. R은 빛 치우침(0.5 보통, 1 항상 밝음, 0 항상 그늘), G는 선 굵기(1 = 8mm), B는 그려 넣은 선이다. 부품에 `shade_bias` 속성이 있으면 R에 더해, 그늘 경계를 원화에 맞추면서도 빛에 반응하게 한다.
 
