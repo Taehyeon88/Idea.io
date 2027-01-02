@@ -28,8 +28,10 @@ if 'travel' in act:      # she speeds up or slows down. the cloth joins the clip
         with bpy.data.libraries.load(str(Path(bpy.data.filepath).parent / f'torami-rei-{name.lower()}-model.blend')) as (a, b): b.actions = [n for n in a.actions if n == 'Rei_' + name]
         x = b.actions[0]; return x, 1, int(x.frame_range[1]), x.get('speed', 0.)      # a dressed loop ends on its first pose again
     more = dict(before=clip(act['from']), after=clip(act['to']), stride=act['stride'])
+hold = set(act.get('hold', ()))      # hitstop, set by build_combo.py and retime.py
+pace = act.get('pace', 0.); breeze = [max(0., x) for x in pace] if hasattr(pace, '__len__') else max(0., pace)      # a walk. backwards the coat only hangs: pulled forward its hem folds against the legs, and in unity the black side shows through the lining
 home = 12 if more else min(20, (sc.frame_end - sc.frame_start) // 4) if back else 0
-swing.bake(rig, act, sc.frame_start, sc.frame_end + ('loop' in sys.argv), 'loop' in sys.argv, home=home, speed=speed, tied='sleeves' in sys.argv, **more)
+swing.bake(rig, act, sc.frame_start, sc.frame_end + ('loop' in sys.argv), 'loop' in sys.argv, home=home, speed=speed, tied='sleeves' in sys.argv, hold=hold, breeze=breeze, **more)
 if more:
     for x in (more['before'][0], more['after'][0]): bpy.data.actions.remove(x)
 for o in ms: o.hide_viewport = False

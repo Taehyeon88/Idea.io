@@ -1,27 +1,28 @@
 """blender -b <dummy.blend> -P build_jump.py -- <out.blend>     Torami Rei's jump on the spot: heave, thud
-a heavy body: she sits back into her hips, strains for a moment, bursts up just high enough and drops like a weight.
+the clock of Street Fighter 6: 4 frames on the floor, 38 in the air, 3 to land. she is free again on frame FREE, what follows is only to be seen and may be cut at any time.
+so short a take-off has no room for a wind-up. she is in the crouch at once, and the weight shows in how she falls and sinks.
 the guard of her stance is never dropped, the fists are only pressed down by the landing"""
 import bpy, math, sys
 from pathlib import Path
 sys.dont_write_bytecode = True; sys.path.insert(0, str(Path(__file__).resolve().parent))
-import scene, stance
+import scene, stance, timing
 from rigkit import Clip
 from mathutils import Vector, Quaternion
 
 out = scene.target(); sc = bpy.context.scene; rig = bpy.data.objects['Rig']; opp = scene.opponent(rig); B, P = rig.data.bones, rig.pose.bones
 
-# frames of the beats at 60 fps: sit back, strain, burst, off the floor, highest point, thud, stopped, start to rise, stance
-SIT, HOLD, FIRE, GO, TOP, LAND, STOP, RISE, END = 10, 14, 17, 21, 34, 44, 48, 52, 70
+# frames of the beats at 60 fps: crouch, off the floor, highest point, thud, free, stopped, start to rise, stance
+J = timing.JUMP; GO = 1 + J['off']; LAND = GO + J['air']; FREE = LAND + J['land'] + 1; SIT, TOP, STOP, RISE, END = 3, GO + 21, LAND + 4, LAND + 7, LAND + 23
 Z0 = stance.HIPS[2]
-# pelvis height, and how it travels to the next one. at the top her feet are as high as the opponent's pelvis (.85).
-# so high a jump only stays heavy if it is quick: under .4 seconds in the air, or she floats like a balloon
-Z = {1: (Z0, 'SINE', 'EASE_IN_OUT'), SIT: (.622, 'SINE', 'EASE_OUT'), HOLD: (.602, 'QUAD', 'EASE_IN'), GO: (.965, 'QUAD', 'EASE_OUT'), TOP: (1.650, 'QUAD', 'EASE_IN'),
+# pelvis height, and how it travels to the next one. at the top her feet are as high as the opponent's chest.
+# so long in the air she only stays heavy if she jumps high, or she floats like a balloon. she falls in fewer frames than she rises
+Z = {1: (Z0, 'SINE', 'EASE_OUT'), SIT: (.700, 'LINEAR', 'AUTO'), GO: (.920, 'QUAD', 'EASE_OUT'), TOP: (2.020, 'QUAD', 'EASE_IN'),
      LAND: (.830, 'QUAD', 'EASE_OUT'), STOP: (.625, 'LINEAR', 'AUTO'), RISE: (.621, 'SINE', 'EASE_IN_OUT'), END: (Z0, 'SINE', 'EASE_IN_OUT')}
 SPRING, DAMP, FOLLOW, PRESS = .26, .85, .25, .07       # the landing presses the fists down: how softly, how fast it calms, how much of the lean they share, metres at most
 
 c = Clip(rig, 'Rei_Jump'); X = stance.HIPS[0]
 # hips go back and fold, then lead the way up: forward and open before the knees are straight, the ankles last
-for f, y, pitch in ((1, 0, 2), (SIT, .070, 22), (HOLD, .080, 25), (FIRE + 1, .010, 13), (GO, -.030, 1), (TOP, -.030, 5), (LAND, -.015, 5), (STOP, .010, 10), (RISE, .012, 11), (END, 0, 2)): c.hips(f, (X, y, Z0), -34, pitch)
+for f, y, pitch in ((1, 0, 2), (SIT, .060, 20), (GO, -.020, 4), (GO + 3, -.030, 0), (TOP, -.030, 8), (LAND, -.015, 5), (STOP, .010, 10), (RISE, .012, 11), (END, 0, 2)): c.hips(f, (X, y, Z0), -34, pitch)
 def tall(f):
     a = max(k for k in Z if k <= f); z, kind, side = Z[a]
     if f == a: return z
@@ -30,8 +31,8 @@ def tall(f):
 def pelvis(f): sc.frame_set(f); bpy.context.view_layer.update(); return P['hips'].head.copy()
 path = {f: pelvis(f) for f in range(1, END + 1)}; tilt = B['hips'].matrix_local.to_3x3().inverted()
 for f, v in path.items(): c._key('hips', f, tilt @ (Vector((v.x, v.y, tall(f))) - B['hips'].head_local), None, ('LINEAR', 'AUTO'))      # the bone is tilted: every frame gets its own place, so height never leaks into depth
-for f, pitch in ((1, 0), (SIT + 1, 14), (HOLD, 16), (FIRE + 2, 6), (GO + 1, -7), (TOP, 0), (LAND - 1, 3), (STOP + 1, 15), (RISE + 1, 14), (END - 4, 0), (END, 0)): c.torso(f, stance.TURN, pitch)
-for f, lift in ((1, 0), (HOLD, -5), (GO, 6), (LAND, 3), (STOP + 1, -8), (RISE, -7), (END, 0)): stance.shoulders(c, f, lift)
+for f, pitch in ((1, 0), (SIT, 13), (GO, 2), (GO + 3, -7), (TOP, 7), (LAND - 5, 2), (LAND - 1, 3), (STOP + 1, 15), (RISE + 1, 14), (END - 4, 0), (END, 0)): c.torso(f, stance.TURN, pitch)
+for f, lift in ((1, 0), (SIT, -4), (GO + 1, 6), (LAND, 3), (STOP + 1, -8), (RISE, -7), (END, 0)): stance.shoulders(c, f, lift)
 
 
 def air(sd, f, y, down, heel, yaw):
@@ -41,12 +42,12 @@ def air(sd, f, y, down, heel, yaw):
 
 
 (lx, ly), lyaw = stance.LEAD; (rx, ry), ryaw, rheel = stance.REAR; FLAT = ('LINEAR', 'AUTO')
-# the soles press the floor while she strains, the heels come up last
-c.foot('.L', 1, (lx, ly), lyaw); c.foot('.L', FIRE, (lx, ly), lyaw, ease=FLAT); c.foot('.L', GO - 2, (lx, ly), lyaw, 22); c.foot('.L', GO - 1, (lx, ly), lyaw, 40, .008); c.foot('.L', GO, (lx, ly), lyaw, 58, .014)
-c.foot('.R', 1, (rx, ry), ryaw, rheel); c.foot('.R', SIT, (rx, ry), ryaw, 24); c.foot('.R', FIRE, (rx, ry), ryaw, 26); c.foot('.R', GO - 2, (rx, ry), ryaw, 46); c.foot('.R', GO - 1, (rx, ry), ryaw, 58, .014); c.foot('.R', GO, (rx, ry), ryaw, 70, .030)
-# in the air the legs never rest: they trail, give a little at the top and at once reach down
-air('.L', GO + 2, -.375, .868, 64, lyaw); air('.R', GO + 2, .288, .862, 76, ryaw); air('.L', GO + 4, -.33, .870, 62, lyaw); air('.R', GO + 4, .29, .855, 74, ryaw); air('.L', TOP - 1, -.30, .735, 28, lyaw); air('.R', TOP, .26, .715, 58, ryaw)
-air('.L', LAND - 4, -.36, .775, 12, lyaw); air('.R', LAND - 4, .28, .765, 50, ryaw); air('.L', LAND - 2, -.39, .800, 4, lyaw); air('.R', LAND - 2, .28, .795, 46, ryaw)
+c.foot('.L', 1, (lx, ly), lyaw); c.foot('.L', SIT, (lx, ly), lyaw, 4, ease=FLAT); c.foot('.L', GO - 1, (lx, ly), lyaw, 26, .004); c.foot('.L', GO, (lx, ly), lyaw, 56, .014)
+c.foot('.R', 1, (rx, ry), ryaw, rheel); c.foot('.R', SIT, (rx, ry), ryaw, 28); c.foot('.R', GO - 1, (rx, ry), ryaw, 50, .010); c.foot('.R', GO, (rx, ry), ryaw, 68, .030)
+# in the air the legs never rest: they trail, fold up under her until the top and then reach down for the floor
+air('.L', GO + 2, -.375, .868, 64, lyaw); air('.R', GO + 2, .288, .862, 76, ryaw); air('.L', GO + 5, -.34, .850, 60, lyaw); air('.R', GO + 5, .30, .835, 74, ryaw)
+air('.L', TOP - 6, -.27, .665, 34, lyaw); air('.R', TOP - 4, .24, .640, 62, ryaw); air('.L', TOP + 3, -.27, .650, 30, lyaw); air('.R', TOP + 4, .24, .635, 60, ryaw)
+air('.L', LAND - 5, -.35, .775, 12, lyaw); air('.R', LAND - 5, .28, .765, 50, ryaw); air('.L', LAND - 2, -.39, .800, 4, lyaw); air('.R', LAND - 2, .28, .795, 46, ryaw)
 c.foot('.L', LAND, (lx, ly), lyaw, -4, .008, FLAT); c.foot('.L', LAND + 1, (lx, ly), lyaw); c.foot('.L', END, (lx, ly), lyaw)
 c.foot('.R', LAND, (rx, ry), ryaw, 40, .004); c.foot('.R', LAND + 2, (rx, ry), ryaw, 30, .007); c.foot('.R', STOP, (rx, ry), ryaw, 24); c.foot('.R', RISE, (rx, ry), ryaw, 24); c.foot('.R', END, (rx, ry), ryaw, rheel)
 for f, (z, *_) in Z.items(): c.pole('leg.L', f, (.08, -1.1, .55 + z - Z0)); c.pole('leg.R', f, (-.50, -.45 - (.25 if z < .7 or f == TOP else 0), .45 + z - Z0))
@@ -64,9 +65,10 @@ for f, (at, q) in track.items():
         p = at + r @ (M.translation - at0) + Vector((0, 0, hang[f] * (1 if n.startswith('ik') else .4)))
         if n.startswith('ik'): c.place(n, f, r @ M.to_3x3(), p)
         else: c.pole(n[5:], f, p)
-look = {1: 15, SIT: 8, HOLD: 7, FIRE + 1: 9, GO: 12, TOP: 19, LAND: 17, STOP + 1: 13, RISE: 13, END: 15}; c.gaze(list(look), stance.YAW, look, {f: stance.NECK for f in look})
+look = {1: 15, SIT: 9, GO: 11, TOP: 24, LAND: 17, STOP + 1: 13, RISE: 13, END: 15}; c.gaze(list(look), stance.YAW, look, {f: stance.NECK for f in look})
 
 o = Clip(opp, 'Opponent_Guard', mirror=True)
 for f in (1, END): scene.guard(o, f); stance.feet(o, f)
 o.gaze([1, END], 0, 6)
-scene.finish(out, rig, opp, END, stance.RANGE, (('앉기', 1), ('버티기', SIT), ('박차기', HOLD), ('뜨기', GO), ('떨어지기', TOP), ('착지', LAND), ('일어나기', RISE)))
+scene.finish(out, rig, opp, END, stance.RANGE, (('앉기', 1), ('뜨기', GO), ('떨어지기', TOP), ('착지', LAND), ('조작 가능', FREE), ('일어나기', RISE)))
+timing.note(out, ['-' if f == 1 else 'S' if f <= GO else 'A' if f <= LAND else 'R' if f < FREE else 'F' for f in range(1, END + 1)])

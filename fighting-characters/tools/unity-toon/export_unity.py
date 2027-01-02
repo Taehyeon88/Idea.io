@@ -22,7 +22,7 @@ def pick(*obs):
 
 
 if mode == 'clip':
-    a = rig.animation_data.action; sc = bpy.context.scene; loop = 'idle' in name; end = int(round(a.frame_range[1])); sc.frame_start, sc.frame_end = 1, end
+    a = rig.animation_data.action; sc = bpy.context.scene; loop = 'idle' in name; end = json.loads(a.get('clock', '{}')).get('last') or int(round(a.frame_range[1])); sc.frame_start, sc.frame_end = 1, end
     for o in bpy.data.objects:
         if o.type == 'MESH': o.hide_viewport = True
     pick(rig); f = out / f'{name.removesuffix("-model")}.fbx'

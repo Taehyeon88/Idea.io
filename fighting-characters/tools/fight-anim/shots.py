@@ -14,10 +14,12 @@ if kind == 'diag' or far:
     cam = sc.camera; m = cam.location.y; at = Vector((0, m, .95))
     if kind == 'diag': cam.location = (-5.0, m - 5.2, 1.55); at.z = .86
     if far:
-        cam.data.lens = 44; cam.location.z = 1.45; at.z = 1.24
-        if kind == 'diag': cam.data.lens = 48; cam.location = (-5.2, -5.0, 1.85); at.y = -.05
+        cam.data.lens = 39; cam.location.z = 1.50; at.z = 1.38
+        if kind == 'diag': cam.data.lens = 42; cam.location = (-5.2, -5.0, 1.85); at.y = -.05
         if kind == 'diag' and 'Opponent' in bpy.data.collections: bpy.data.collections['Opponent'].hide_render = True
     cam.rotation_euler = (at - cam.location).to_track_quat('-Z', 'Y').to_euler()
 sc.render.image_settings.file_format = 'PNG'
+if len(a) == 2:      # the whole clip: pictures left over from a longer one would be played after it
+    for f in out.glob('[0-9][0-9][0-9][0-9].png'): f.unlink()
 for f in [int(x) for x in a[2:]] or range(sc.frame_start, sc.frame_end + 1):
     sc.frame_set(f); sc.render.filepath = str(out / f'{f:04d}.png'); bpy.ops.render.render(write_still=True)
