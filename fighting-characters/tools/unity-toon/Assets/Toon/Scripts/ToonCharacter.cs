@@ -47,7 +47,7 @@ public class ToonCharacter : MonoBehaviour
         {
             var f = Vector3.ProjectOnPlane(head.TransformDirection(headForward), transform.up); var c = Vector3.ProjectOnPlane(-cam.forward, transform.up); a = Vector3.SignedAngle(f, c, transform.up) * (transform.lossyScale.x < 0 ? -1 : 1);
         }
-        bool side = a > 48 && a < 150, profile = side && !front && Mathf.Abs(a - 87) < 20;
+        bool side = a > 48 && a < 150, profile = side && Mathf.Abs(a - 87) < 20;
         foreach (var r in parts)
         {
             if (!r) continue;

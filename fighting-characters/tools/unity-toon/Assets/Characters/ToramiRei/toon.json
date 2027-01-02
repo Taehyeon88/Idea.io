@@ -50,7 +50,13 @@
   },
   {
    "name": "Filter",
-   "light": "#D9B98A",
+   "light": "#EBD58C",
+   "shade": "#B49A76",
+   "threshold": -0.12
+  },
+  {
+   "name": "Gold",
+   "light": "#E3CD98",
    "shade": "#B49A76",
    "threshold": -0.12
   },
@@ -159,6 +165,10 @@
   {
    "name": "Hair_Shine",
    "view": "face_front"
+  },
+  {
+   "name": "Ink_Chest",
+   "view": "face_side"
   },
   {
    "name": "Ink_Coat",

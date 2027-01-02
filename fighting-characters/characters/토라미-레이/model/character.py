@@ -16,7 +16,7 @@ def dump(path): drawing('dump', path)
 
 def build():
     m = Model(); m.drop('Belt', 'Belt_Knot')
-    m.shade_dummy(dict(skin='#E9AE90', lips='#C9736C', top='#0E0D11', wraps='#C9C8CC', wrap_lines='#77747A', hair='#0E0D11'))
+    m.shade_dummy(dict(skin='#E9AE90', lips='#C9736C', top='#1C1B21', wraps='#C9C8CC', wrap_lines='#77747A', hair='#0E0D11'))
     black, navy, coral, straw = toon('Black', '#1B1A20', '#0E0D11'), toon('Navy', NAVY, NAVY_D, .05), toon('Coral', CORAL, CORAL_D, -.05), toon('Straw', STRAW, STRAW_D)
     hair, lines = toon('Hair', '#1B1A20', '#0E0D11', .1), toon('Lines', COL['lines'])
     clothes(m, black, navy, coral, lines); muscles(m, lines); coat(m, black, coral); hairdo(m, hair, coral); props(m, straw, lines)
@@ -172,17 +172,17 @@ def crown(P, gap, low=1.50):
 def sides(m, hair, coral):
     p = Part(); Z = float(headfit([[0, 0, 1.55]])[0, 2]); low = lambda z: float(headfit([[0, 0, z]])[0, 2])
     for n, (C, nu, nv, jag) in enumerate(((SIDE_R, 15, 34, .030), (SIDE_L, 11, 26, .0))):
-        G = surface(C, nu, nv); t = np.linspace(0, 1, nv)[:, None]; j = np.arange(nu)[None]; G[..., 2] -= jag * np.abs((j / 3.7) % 1 - .5) * 2 * STEP(t, .75, 1)
-        g = .010 * np.minimum(1, .35 + 4 * t) * np.ones((1, nu)); g = np.where(j == nu - 1, .002, g); p.add(crown(G.reshape(-1, 3), g.ravel()), [f[::-1] if n else f for f in gridfaces(nv, nu)])
+        G = surface((A(C) * [-1, 1, 1]).tolist(), nu, nv); t = np.linspace(0, 1, nv)[:, None]; j = np.arange(nu)[None]; G[..., 2] -= jag * np.abs((j / 3.7) % 1 - .5) * 2 * STEP(t, .75, 1)
+        g = .010 * np.minimum(1, .35 + 4 * t) * np.ones((1, nu)); g = np.where(j == nu - 1, .002, g); p.add(crown(G.reshape(-1, 3), g.ravel()), [f if n else f[::-1] for f in gridfaces(nv, nu)])
     P = p.P(); w = chain(P, [('head', low(1.52)), ('hair_B_1', low(1.40))]); f = chain(P, [('head', low(1.52)), ('hair_F_1', low(1.40))]); w = mix(f, w, STEP(P[:, 1], low(0) * 0 - .06, .04))
     m.make('Hair_Sides', p, [hair, coral], w, 'Hair', solid=.005, inner=1)
     q = Part(); c = headfit([[0, .01, 1.64]])[0]
     for C, r in BANGS:
-        n = 20; L = cat(C, n); L = crown(L, .012 + .006 * np.sin(np.linspace(0, math.pi, n))); no = L - c; no /= np.linalg.norm(no, axis=1)[:, None]; v, f, _ = strip(L, no, r)
+        n = 20; L = cat(A(C) * [-1, 1, 1], n); L = crown(L, .012 + .006 * np.sin(np.linspace(0, math.pi, n))); no = L - c; no /= np.linalg.norm(no, axis=1)[:, None]; v, f, _ = strip(L, no, r)
         th = np.interp(np.linspace(0, 1, n), np.linspace(0, 1, len(r)), r) * .30; V2 = A(v).reshape(n, 2, 3); mid = L + no * th[:, None]; bot = L - no * (th * .6)[:, None]; vs = np.stack([V2[:, 0], mid, V2[:, 1], bot], 1).reshape(-1, 3); q.add(vs, gridfaces(n, 4, True) + [[3, 2, 1, 0], [n * 4 - 4 + i for i in range(4)]])
     m.make('Hair_Bangs', q, [hair], 'head', 'Hair')
     k = Part()
-    for C in ([(.010, -.040, 1.786), (-.040, -.030, 1.772), (-.074, -.020, 1.735)], [(.050, -.060, 1.738), (.078, -.030, 1.706), (.092, .010, 1.675)], [(-.070, -.060, 1.705), (-.092, -.030, 1.665), (-.102, -.018, 1.600)]): v, f = tube(crown(cat(C, 14), .013), [.0002, .0012, .0012, .0002], 4); k.add(v, f)
+    for C in ([(.010, -.040, 1.786), (-.040, -.030, 1.772), (-.074, -.020, 1.735)], [(.050, -.060, 1.738), (.078, -.030, 1.706), (.092, .010, 1.675)], [(-.070, -.060, 1.705), (-.092, -.030, 1.665), (-.102, -.018, 1.600)]): v, f = tube(crown(cat(A(C) * [-1, 1, 1], 14), .013), [.0002, .0012, .0012, .0002], 4); k.add(v, f)
     m.make('Hair_Shine', k, [m.white], 'head', 'Hair', sub=0, outline=False)
 
 
@@ -192,22 +192,29 @@ def hairdo(m, hair, coral):
     p = Part().add(G.reshape(-1, 3), gridfaces(nv, nu), [2 if i > nv * .66 else 0 for i in range(nv - 1) for _ in range(nu - 1)]); H = lambda q: tuple(headfit([q])[0]); Z = [1.52, 1.38, 1.24, 1.10, .96]
     lk = cat([(-.094, -.074, 1.640), (-.101, -.070, 1.540), (-.096, -.110, 1.440), (-.080, -.160, 1.370), (-.060, -.185, 1.300)], 18); lk = clear(headfit(lk), .020); lk[:7] = np.minimum(lk[:7], headfit(cat([(-.094, -.074, 1.640), (-.102, -.078, 1.550), (-.099, -.105, 1.470)], 7)))
     for _ in range(8): lk[1:-1] = (lk[:-2] + 2 * lk[1:-1] + lk[2:]) / 4
+    lk = lk * [-1, 1, 1]      # 가르마와 긴 앞머리는 왼쪽으로, 귀는 게임에서 보이는 오른쪽으로
     m.bones({'hair_B': ('head', [H((0, .15 + .05 * min(1, i / 1.5), z)) for i, z in enumerate(Z)]), 'hair_F': ('head', [tuple(lk[i]) for i in (3, 8, 13, 17)])})
     w = chain(p.P(), [('head', 1.55), ('hair_B_1', 1.45), ('hair_B_2', 1.31), ('hair_B_3', 1.17), ('hair_B_4', 1.02)]); p.v = list(over(m, headfit(p.P()), nu)); m.make('Hair_Back', p, [hair, coral, hair, hair], w, 'Hair', solid=.006, inner=1)
-    q = Part(); v, f = tube(lk, [.004, .024, .027, .024, .016, .001], 10, .38); q.add(v, f); v, f = tube(clear(lk[4:15] + [-.022, .004, 0], .016), [.010, .016, .010, .001], 8, .4); q.add(v, f)
+    q = Part(); v, f = tube(lk, [.004, .024, .027, .024, .016, .001], 10, .38); q.add(v, f); v, f = tube(clear(lk[4:15] + [.022, .004, 0], .016), [.010, .016, .010, .001], 8, .4); q.add(v, f)
     P = q.P(); w = chain(P, [('head', lk[2][2]), ('hair_F_1', lk[6][2]), ('hair_F_2', lk[11][2]), ('hair_F_3', lk[15][2])]); m.make('Hair_Front', q, [hair], w, 'Hair')
-    k = Part(); v, f = tube(lk[6:] + [.012, -.010, 0], [.0003, .0012, .0012, .0003], 4); k.add(v, f); w = chain(k.P(), [('head', lk[2][2]), ('hair_F_1', lk[6][2]), ('hair_F_2', lk[11][2]), ('hair_F_3', lk[15][2])]); m.make('Hair_Front_Line', k, [m.white], w, 'Hair', sub=0, outline=False); k = Part()
-    for c in (3, 9, 13, 19, 23, 29): v, f = tube(G[2:-2 - c % 3, c] + [0, .005, 0], [.0004, .0013, .0013, .0004], 4); k.add(v, f)
+    k = Part(); v, f = tube(lk[6:] + [-.012, -.010, 0], [.0003, .0012, .0012, .0003], 4); k.add(v, f); w = chain(k.P(), [('head', lk[2][2]), ('hair_F_1', lk[6][2]), ('hair_F_2', lk[11][2]), ('hair_F_3', lk[15][2])]); m.make('Hair_Front_Line', k, [m.white], w, 'Hair', sub=0, outline=False); k = Part()
+    for c in (9, 13, 19, 23): v, f = tube(G[2:-2 - c % 3, c] + [0, .005, 0], [.0004, .0013, .0013, .0004], 4); k.add(v, f)
     w = chain(k.P(), [('head', 1.55), ('hair_B_1', 1.45), ('hair_B_2', 1.31), ('hair_B_3', 1.17), ('hair_B_4', 1.02)]); k.v = list(headfit(k.P())); m.make('Hair_Lines', k, [m.white], w, 'Hair', sub=0, outline=False)
     sides(m, hair, coral)
 
 
 def props(m, straw, lines):
-    e = headfit([[.084, -.018, 1.576]])[0]; a = np.linspace(0, 2 * math.pi, 25)[:-1]; P = np.stack([.012 * np.sin(a) * np.sin(a / 2) ** 1.2, .012 * np.sin(a) * np.sin(a / 2) ** 1.2, -.030 + .030 * np.cos(a)], 1); t = Part(); n = len(P); r = .0042
-    for i in range(n):
-        d = P[(i + 1) % n] - P[i - 1]; d /= np.linalg.norm(d); b = np.cross(d, [1, 0, 0]); t.v += [e + P[i] + r * (A([1, 0, 0]) * math.cos(q) * .6 + b * math.sin(q)) for q in np.linspace(0, 2 * math.pi, 6, endpoint=False)]
-    t.f = [[i * 6 + j, i * 6 + (j + 1) % 6, (i + 1) % n * 6 + (j + 1) % 6, (i + 1) % n * 6 + j] for i in range(n) for j in range(6)]; t.m = [0] * len(t.f); m.make('Earring', t, [straw], 'head', 'Props', line=.0018)
+    # 귀걸이: 아래가 두꺼운 둥근 고리, 그 안에 매달린 원판, 귓불에 거는 작은 고리. 자리는 match/upright.py가 정한다
+    t = Part(); n = 32; a = np.linspace(0, 2 * math.pi, n, endpoint=False); O_ = A([-.090, -.017, 1.590])
+    for R, r0, r1, up, dx, mt in ((.0150, .0015, .0042, 0, 0, 0), (.0042, .0011, .0011, .0125, -.0015, 0)):
+        rr = r0 + (r1 - r0) * (1 - np.cos(a)) / 2; b0 = len(t.v)
+        for i in range(n): b = A([0, math.sin(a[i]), math.cos(a[i])]); c = O_ + b * (R + r0 - rr[i]) + [dx, 0, up]; t.v += [c + rr[i] * (A([1, 0, 0]) * math.cos(q) * .6 + b * math.sin(q)) for q in np.linspace(0, 2 * math.pi, 8, endpoint=False)]
+        t.f += [[b0 + i * 8 + j, b0 + i * 8 + (j + 1) % 8, b0 + (i + 1) % n * 8 + (j + 1) % 8, b0 + (i + 1) % n * 8 + j] for i in range(n) for j in range(8)]; t.m += [mt] * (n * 8)
+    b0 = len(t.v); lat = np.linspace(.05, math.pi - .05, 7)
+    for h in lat: t.v += [O_ + [-.0028 * math.cos(h), .0074 * math.sin(h) * math.sin(q), .0074 * math.sin(h) * math.cos(q) - .0015] for q in np.linspace(0, 2 * math.pi, 16, endpoint=False)]
+    t.f += [[b0 + i * 16 + j, b0 + i * 16 + (j + 1) % 16, b0 + (i + 1) * 16 + (j + 1) % 16, b0 + (i + 1) * 16 + j] for i in range(6) for j in range(16)] + [[b0 + j for j in range(16)], [b0 + 96 + j for j in range(16)]]; t.m += [1] * 98
+    m.make('Earring', t, [toon('Gold', '#E3CD98', STRAW), straw], 'head', 'Props', line=.0017)
     l = (V[8004] + V[7985]) / 2; x = np.linspace(-1, 1, 15); q = clear(np.stack([x * .019, 0 * x + l[1], l[2] + .0012 - .0016 * x * x], 1), .0012); v, f = tube(q, [.0002, .0010, .0011, .0010, .0002], 4); m.make('Mouth_Line', Part().add(v, f), [lines], 'head', 'Props', sub=0, outline=False)
-    s = l + [.012, .004, .0005]; d = A([.30, -.86, -.42]); d /= np.linalg.norm(d); c = Part()
-    for a, b, k in ((0, .020, 1), (.020, .066, 0), (.066, .071, 2)): v, f = tube([s + d * a, s + d * b], [.0036, .0036], 8, 1., (0, 0, 1)); c.add(v, f, k)
-    m.make('Cigarette', c, [toon('Paper', '#F1EFEC', '#C9C8CC'), toon('Filter', '#D9B98A', '#B49A76'), toon('Ash', '#6B6468')], 'head', 'Props', sub=0, line=.0014)
+    s = l + [-.012, .004, .0005]; d = A([-.24, -.90, -.37]); d /= np.linalg.norm(d); c = Part()
+    for a, b, k in ((0, .014, 1), (.014, .043, 0), (.043, .048, 2)): v, f = tube([s + d * a, s + d * b], [.0042, .0042], 8, 1., (0, 0, 1)); c.add(v, f, k)
+    m.make('Cigarette', c, [toon('Paper', '#F1EFEC', '#C9C8CC'), toon('Filter', '#EBD58C', '#B49A76'), toon('Ash', '#6B6468')], 'head', 'Props', sub=0, line=.0022)

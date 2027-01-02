@@ -69,7 +69,7 @@ def look(az):
     """pick parts for the current action and a camera at az degrees (0 in front of the character's -Y, 90 at her left). same rule as ToonCharacter.PickView"""
     import math
     rig=bpy.data.objects['Rig']; act=rig.animation_data and rig.animation_data.action; front=not act or act.name.split('_',1)[-1] in FRONT; b=rig.pose.bones['head']; f=(rig.matrix_world@b.matrix@b.bone.matrix_local.inverted()).to_3x3()@Vector((0,-1,0))
-    a=(math.degrees(math.atan2(f.x,-f.y))-az+180)%360-180; side=48<a<150; on=dict(side=not front,front=front,face_side=side,face_front=not side,profile=side and not front and abs(a-87)<20)
+    a=(math.degrees(math.atan2(f.x,-f.y))-az+180)%360-180; side=48<a<150; on=dict(side=not front,front=front,face_side=side,face_front=not side,profile=side and abs(a-87)<20)
     for o in bpy.data.objects:
         if o.get('view'): o.hide_viewport=o.hide_render=not on[o['view']]
 def show(view):

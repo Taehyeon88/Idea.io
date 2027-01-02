@@ -90,23 +90,38 @@ def face(img,box,zone,cut,up,per,mats,skip=()):
     for m in mats:
         k=cl[m].astype(np.uint8)&z
         if m=='Eye_White': k=dil(k,int(1.2*K)|1)&z
-        if m=='Iris': k=dil(k,int(.8*K)|1)&z
+        if m=='Iris': k=dil(k,int(1.5*K)|1)&z
         for (V,F) in tri(k,step=3.2,minarea={'Lines':.7,'Eye_White':5,'Iris':5}[m],smooth=3): out.append([m,'patch' if m!='Lines' else 'ink',[(np.array(V)+[x0,y0]).round(3).tolist(),F]])
     K=keep; return out
 f_=lambda P,ox=740,oy=130,s=4.865:[[ox+x/s,oy+y/s] for x,y in P]
-side=f_([(150,560),(330,300),(560,150),(700,60),(742,190),(752,300),(748,400),(738,520),(715,600),(650,660),(628,720),(560,760),(440,760),(420,820),(200,900),(190,1130),(120,1130)])
-L['Face_Side']=face(raw,(750,140,900,372),side,100,4,K,('Eye_White','Iris','Lines'))
+up=rd('side_ear')[:,::-1].copy()      # 똑바로 선 옆그림. 좌우를 뒤집어 게임처럼 오른쪽을 보게 한다
+side=[(511,45),(514,49),(518,59),(521,69),(522.3,80),(522.5,87),(521,93),(518.5,97),(516.8,101),(516.8,105),(518.5,110),(523,115.5),(528,120.5),(532,124),(529,130),(524.5,136),(525.5,141),(522,145),(517,148),(520,153),(518.5,156.5),(513.5,160),(510.5,167),(508,174),(505,176.2),(497,174.5),(487,170.8),(482,184),(470,183),(423,170.5),(431,140),(431,131),(424,112),(424,104),(430,93),(437,89),(445,90),(455,92),(478,72),(497,48)]
+L['Face_Side']=face(up,(415,36,545,192),side,112,8,1.,('Eye_White','Iris','Lines'),T['ear_skip'])
+# 얼굴 너머의 머리
+K_,K=K,6.; big=cv2.resize(up,None,fx=6,fy=6,interpolation=cv2.INTER_CUBIC).astype(int)[:,:,::-1]; zc=cv2.fillPoly(np.zeros(big.shape[:2],np.uint8),[np.round(np.array(T['curtain_zone'])*6).astype(np.int32)],1); fc=cv2.fillPoly(np.zeros(big.shape[:2],np.uint8),[np.round(np.array(T['curtain_face'])*6).astype(np.int32)],1)
+gy,gx=np.mgrid[0:big.shape[0],0:big.shape[1]]; zc[(gx>537.5*6)&(gy>140*6)&(gy<175*6)]=0
+r_,g__,b_=big[...,0],big[...,1],big[...,2]; bg=(np.abs(big-np.array((213,220,220))).max(2)<26).astype(np.uint8); red_=((r_-g__>60)&(r_-b_>30)&(r_>90)).astype(np.uint8); blk=(big.max(2)<95).astype(np.uint8); whole=op(zc&(1-bg),9); cg=cv2.fillPoly(np.zeros(big.shape[:2],np.uint8),[np.round(np.array([[515,145],[556,158],[552,168],[515,156]])*6).astype(np.int32)],1); blk=np.where(cg,(np.mgrid[0:big.shape[0],0:big.shape[1]][1]>526*6),blk).astype(np.uint8)
+for m,mat,sm in((op(whole&(1-np.where(np.mgrid[0:big.shape[0],0:big.shape[1]][1]>537.5*6,cg,0).astype(np.uint8)),5),'Under',5),(whole&dil(red_|cg,13),'Coral',5),(op(dil(blk&(1-fc)&zc,5),3),'Hair',3)):
+    for g in tri(m,step=4,minarea=6,smooth=sm): L.setdefault('Curtain_Up',[]).append([mat,'patch',g])
+L['Curtain_Up'].append(['Under','patch',[[[480,205],[531,240],[538,240],[538,262],[533,300],[522,268],[512,286],[500,258],[480,240]],[[0,1,8],[1,7,8],[1,5,7],[5,6,7],[1,3,5],[1,2,3],[3,4,5]]]])
+ear=cv2.fillPoly(np.zeros(big.shape[:2],np.uint8),[np.round(np.array(T['ear'])*6).astype(np.int32)],1); skin_=((r_>225)&(r_-b_>45)&(r_-b_<100)&(g__>180)).astype(np.uint8); ps=lambda p:cv2.fillPoly(np.zeros(big.shape[:2],np.uint8),[np.round(np.array(p)*6).astype(np.int32)],1)
+for m,mat in((ear,'Skin'),((big.max(2)<115).astype(np.uint8)&ear,'Lines')):
+    for g in tri(m,step=3,minarea=.7,smooth=3): L.setdefault('Ear_Up',[]).append([mat,'patch',g])
+L['Face_Side']=[['Skin','patch',g] for g in tri(dil(skin_,5)&ps(T['hairline']),step=3,minarea=2,smooth=3)]+L['Face_Side']; L['Ear_Up']+=[['Coral','patch',g] for g in tri(dil(op(red_&ps(T['behind_ear']),3),3),step=3,minarea=6,smooth=3)]
+wht=dil((big.min(2)>120).astype(np.uint8),3)&(1-dil(op(bg,15),9)); hz=ps([(375,50),(492,46),(437.5,93),(421,96),(375,167)])
+L['Face_Side']+=[['Edge_Line','ink',ribbon(q,.7,.3)] for q in strokes(wht&hz,hz,minlen=9,cut=1.)]
+L['Ear_Up']+=[['Hair','patch',g] for g in tri((1-red_)&(1-dil(skin_,5))&(1-dil(bg,9))&ps([[402,188],[402,150],[424,112],[431,122],[433,132],[428,150],[420,172],[414,188]]),step=4,minarea=10,smooth=3)]
+K=K_
 g_=lambda P:f_(P,320,20,7.)
 front=g_([(860,60),(980,120),(1080,300),(1075,560),(1045,640),(1024,700),(1024,860),(960,940),(840,1030),(560,1030),(500,1015),(420,1040),(330,1050),(180,1050),(200,560),(260,260),(420,110),(640,50)])
 L['Face_Front']=face(fr,(342,24,478,172),front,105,7,1.,('Eye_White','Iris','Lines'),T['face_skip'])
 # fists, over the plain white wraps
 for k,p in(('near',[[806,722],[735,648],[790,604],[836,570],[845,530],[880,496],[915,505],[940,540],[942,575],[925,598],[880,612]]),('far',[[1056,630],[1140,668],[1150,600],[1205,572],[1220,530],[1200,496],[1155,480],[1110,492],[1097,530],[1102,570]])):
     z=poly(p); add('Fists','Lines','ink',[ribbon(q,.95,.45) for q in strokes(dark&z,z,minlen=9,cut=2.)])
-z=poly([[752,437],[790,392],[850,392],[846,486],[805,485]]); add('Curtain','Lines','ink',[ribbon(q,1.,.4) for q in strokes(dark&z,z,minlen=14,cut=3.)])
 json.dump(L,open(HERE/'lines.json','w'))
-v=(a[:,:,::-1]//2+110).astype(np.uint8); v=cv2.resize(v,(1368,2000)); col=dict(Navy_Shade=(0,160,0),Lines=(0,0,255),Edge_Line=(255,60,0),Coral_Shade=(0,160,0),Eye_White=(0,200,255),Iris=(255,0,200))
+v=(a[:,:,::-1]//2+110).astype(np.uint8); v=cv2.resize(v,(1368,2000)); col=dict(Navy_Shade=(0,160,0),Lines=(0,0,255),Edge_Line=(255,60,0),Coral_Shade=(0,160,0),Eye_White=(0,200,255),Iris=(255,0,200),Skin=(150,190,250),Coral=(90,90,220))
 for n_,g in L.items():
-    if n_.endswith('Front'): continue
+    if n_.endswith('Front') or n_ in ('Face_Side','Curtain_Up','Ear_Up'): continue
     for mat,kind,(V,F) in g:
         for t_ in F: cv2.fillPoly(v,[np.round(np.array(V)[t_]).astype(np.int32)],col[mat])
 cv2.imwrite(str(OUT/'trace.png'),v[340:1830,140:1260])
@@ -114,9 +129,9 @@ cv2.imwrite(str(OUT/'trace.png'),v[340:1830,140:1260])
 v=cv2.resize(fr[50:172,360:475],None,fx=8,fy=8,interpolation=cv2.INTER_CUBIC)//2+120
 for m,k,(V,F) in L['Face_Front']:
     for t_ in F: cv2.fillPoly(v,[np.round((np.array(V)[t_]-[360,50])*8).astype(np.int32)],col[m])
-w=cv2.resize(cv2.imread(str(OUT/'trace.png'))[0:330,600:1120],None,fx=2.,fy=2.); q=cv2.resize((raw//2+120).astype(np.uint8),None,fx=6/K,fy=6/K)[840:2240,4500:5400]
+w=cv2.resize(cv2.imread(str(OUT/'trace.png'))[0:330,600:1120],None,fx=2.,fy=2.); q=cv2.resize(up[36:192,415:545]//2+120,None,fx=8,fy=8,interpolation=cv2.INTER_CUBIC)
 for m,k,(V,F) in L['Face_Side']:
-    for t_ in F: cv2.fillPoly(q,[np.round(np.array(V)[t_]*6-[4500,840]).astype(np.int32)],col[m])
+    for t_ in F: cv2.fillPoly(q,[np.round((np.array(V)[t_]-[415,36])*8).astype(np.int32)],col[m])
 h=1000; r=lambda i:cv2.resize(i,None,fx=h/i.shape[0],fy=h/i.shape[0]); cv2.imwrite(str(OUT/'trace_face.png'),np.concatenate([r(v.astype(np.uint8)),r(q),r(w)],1))
 
 v=cv2.resize(fr[440:1200,240:600],None,fx=2,fy=2)//2+120
