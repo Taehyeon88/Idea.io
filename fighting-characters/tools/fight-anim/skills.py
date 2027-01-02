@@ -4,14 +4,14 @@ every skill starts from the stance and returns to it with both feet where they w
 a combo never changes a skill: it only decides on which frame the next one takes over"""
 import math
 import scene, stance
-from limbs import STEP, arm, bend, go, joint, leg, read_arm, track
+from limbs import STEP, arm, bend, go, guard_hand, joint, leg, read_arm, swing_arm, track
 from rigkit import SPINE, Clip, euler
 from mathutils import Matrix, Vector
 
-# frames at 60 fps. HIT: contact. OUT: the first frame on which another skill may take over. END: stance
-A = dict(HIT=7, OUT=9, END=25)
-B = dict(HIT=9, OUT=27, END=27)
-C = dict(HIT=22, OUT=53, END=53)
+# the poses only. how long a skill takes in the game stands in timing.py, which reads the poses at its own speed. HIT: contact. END: stance
+A = dict(HIT=7, END=25)
+B = dict(HIT=9, END=27)
+C = dict(HIT=22, END=53)
 X, Y, Z = stance.HIPS; (LX, LY), LYAW = stance.LEAD; (RX, RY), RYAW, HEEL = stance.REAR
 KNEE_L, KNEE_R = Vector((.08, -1.1, .55)), Vector((-.50, -.45, .45))
 REACH = .512        # shoulder to wrist of an arm that is straight but not locked
@@ -46,20 +46,6 @@ def foot(c, sd, keys, knee):
     for f in every(knee): c.pole('leg' + sd, f, K(f), STEP)
 
 
-def fist(c, sd, keys):
-    """{frame: (wrist, knuckles, palm, side the elbow points to)} on the stage"""
-    T = [track({f: k[i] for f, k in keys.items()}) for i in range(4)]; a, b = (c.rig.data.bones[n + sd].length for n in ('upper_arm', 'forearm'))
-    for f in every(keys):
-        w, k, p, e = (Vector(t(f)) for t in T); c.hand(sd, f, w, k, p, STEP); go(f); s = joint(c, 'upper_arm' + sd); d = w - s; r = min(d.length, a + b - .001); d.normalize()
-        n = (e - d * e.dot(d)).normalized(); u = (a * a - b * b + r * r) / (2 * r); m = s + d * u + n * math.sqrt(max(0, a * a - u * u)); bend(c, 'arm' + sd, 'forearm' + sd, f, s, m, w, n * .45)
-
-
-def guard_hand(c, sd, f=1):
-    """the hand as it is on this frame, in the form fist() takes"""
-    go(f); s, e, w = (joint(c, b + sd) for b in ('upper_arm', 'forearm', 'hand')); M = c.P[c._n('ik_hand' + sd)].matrix; d = (w - s).normalized(); o = e - s
-    return w, c._v(M.col[1].to_3d()), c._v(M.col[2].to_3d()), (o - d * o.dot(d)).normalized()
-
-
 def aim(c, sd, f, x, z):
     """wrist of a straight arm that reaches for a point straight ahead"""
     go(f); s = joint(c, 'upper_arm' + sd); return Vector((x, s.y - math.sqrt(REACH ** 2 - (x - s.x) ** 2 - (z - s.z) ** 2), z))
@@ -88,9 +74,9 @@ def skill_a(rig):
          {1: STAND_C, 3: (-52, 3, 0), h: (-78, 15, 0), h + 2: (-80, 17, 0), h + 7: (-60, 9, 0), h + 13: (-50, 3, 0), e: STAND_C})
     clavicles(c, {1: (-20, 16), h: (-30, 6), h + 2: (-31, 5), h + 9: (-21, 14), e: (-20, 16)}, {1: (0, 0), h: (-6, 0), h + 9: (-1, 0), e: (0, 0)})
     foot(c, '.L', {1: left_foot(), e: left_foot()}, {1: KNEE_L, h: KNEE_L, e: KNEE_L}); foot(c, '.R', {1: right_foot(), h: right_foot(6, 12), h + 2: right_foot(6, 13), h + 12: right_foot(0, 1), e: right_foot()}, {1: KNEE_R, e: KNEE_R})
-    t = aim(c, '.L', h, -.03, 1.185); on = t + Vector((0, -.02, -.003)); half = t.lerp(g[0], .55) + Vector((.02, 0, -.045)); flat = ((-.03, -1, -.02), (-.30, 0, -1), (.55, 0, -.80))
-    fist(c, '.L', {1: g, 3: (g[0].lerp(t, .04) + Vector((.015, 0, -.025)), (-.12, -.70, .60), (-1, -.05, -.10), (.75, .10, -.65)), 5: (g[0].lerp(t, .36) + Vector((.005, 0, -.012)), (-.06, -.98, .15), (-.75, 0, -.60), (.65, .05, -.75)), h: (t, *flat), h + 2: (on, *flat),
-                   h + 6: (half, (-.10, -.88, .42), (-.85, 0, -.35), (.65, .1, -.75)), h + 11: (g[0] + Vector((.005, -.03, -.012)), (-.15, -.50, .85), (-1, -.08, -.05), g[3]), e - 2: g, e: g})
+    go(1); w0 = (g[0] - joint(c, 'upper_arm.L')).normalized(); hit = (aim(c, '.L', h, -.03, 1.185) - joint(c, 'upper_arm.L')).normalized(); flat, tuck = (-.30, 0, -1), Vector((.60, 0, -.76)); way = lambda k: tuple(w0.lerp(hit, k)); side = lambda k: tuple(g[3].lerp(tuck, k))
+    swing_arm(c, '.L', g, e, angle={2: 53.5, 3: 56, 4: 62.5, 5: 76, 6: 103, h: 145, h + 2: 165, h + 3: 146, h + 4: 118, h + 5: 96, h + 6: 80, h + 7: 69, h + 9: 57, h + 12: 53}, way={3: way(.08), 4: way(.25), 5: way(.55), 6: way(.85), h: way(1), h + 2: way(1), h + 4: way(.80), h + 6: way(.40), h + 9: way(.10)},
+              side={5: side(.35), h: side(1), h + 2: side(1), h + 6: side(.4)}, wrist={3: .60, 5: .15, h: .10, h + 2: .10, h + 5: .10, h + 12: .95}, palm={3: (-.97, 0, -.22), 5: (-.85, 0, -.50), h: flat, h + 2: flat, h + 5: (-.75, 0, -.65), h + 9: (-.97, 0, -.22)})
     arm(c, '.R', {1: r0, h: r0, e: r0}); look(c, {1: 0, h: 1, h + 5: .8, e - 3: 0, e: 0}); close(c, e); return c
 
 
@@ -102,11 +88,13 @@ def skill_b(rig):
     clavicles(c, {1: (-20, 16), h: (6, 6), h + 4: (6, 6), h + 13: (-18, 15), e: (-20, 16)}, {1: (0, 0), 4: (-4, 0), h: (16, 0), h + 4: (16, 0), h + 11: (2, 0), e: (0, 0)})
     foot(c, '.L', {1: left_foot(), h: left_foot(4), h + 4: left_foot(4), e: left_foot()}, {1: KNEE_L, h: (.14, -1.35, .55), h + 4: (.14, -1.35, .55), h + 14: KNEE_L, e: KNEE_L})
     foot(c, '.R', {1: right_foot(), h - 2: right_foot(20, 24), h + 4: right_foot(22, 27), h + 13: right_foot(2, 3), e: right_foot()}, {1: KNEE_R, h: (-.40, -.80, .35), h + 4: (-.40, -.80, .35), h + 13: KNEE_R, e: KNEE_R})
-    t = aim(c, '.R', h, -.05, 1.180); on = t + Vector((0, -.03, -.004)); flat = ((.04, -1, 0), (.12, 0, -1), (-.60, 0, -.80))
-    fist(c, '.R', {1: gr, 3: (gr[0] + Vector((.01, .01, -.03)), (.08, -.80, .55), (1, 0, .05), (-.45, .55, -.70)), 6: (gr[0].lerp(t, .22) + Vector((0, 0, -.03)), (.04, -.98, .16), (.95, 0, -.30), (-.60, .35, -.70)), h: (t, *flat), h + 2: (on, *flat), h + 4: (on + Vector((0, .008, 0)), *flat),
-                   h + 9: (t.lerp(gr[0], .55) + Vector((-.01, 0, -.045)), (.08, -.90, .40), (.85, 0, -.45), (-.60, .30, -.70)), h + 14: (gr[0] + Vector((.005, -.02, -.015)), (.10, -.68, .72), (1, .08, .05), gr[3]), e - 1: gr, e: gr})
-    belt = ((-.08, -1, .08), (-.45, 0, .90), (.35, .90, .05)); hip = Vector((.225, -.165, .965))
-    fist(c, '.L', {1: gl, 4: (gl[0].lerp(hip, .30), (-.12, -.75, .55), (-1, 0, .15), (.70, .35, -.50)), h: (hip, *belt), h + 4: (hip + Vector((0, -.005, 0)), *belt), h + 9: (gl[0].lerp(hip, .50) + Vector((.02, 0, -.01)), (-.12, -.80, .50), (-.95, 0, .35), (.70, .40, -.50)), h + 14: (gl[0] + Vector((.01, .01, -.01)), gl[1], gl[2], gl[3]), e - 1: gl, e: gl})
+    go(1); w0 = (gr[0] - joint(c, 'upper_arm.R')).normalized(); hit = (aim(c, '.R', h, -.05, 1.180) - joint(c, 'upper_arm.R')).normalized(); flat, tuck = (.12, 0, -1), Vector((-.60, 0, -.80)); way = lambda k: tuple(w0.lerp(hit, k)); side = lambda k: tuple(gr[3].lerp(tuck, k))
+    swing_arm(c, '.R', gr, e, angle={3: 80, 4: 77, 5: 74, 6: 72, 7: 75, 8: 96, h: 139, h + 2: 170, h + 4: 170, h + 5: 152, h + 6: 128, h + 7: 108, h + 8: 95, h + 10: 84, h + 14: 81}, way={3: way(.01), 5: way(.06), 6: way(.16), 7: way(.42), 8: way(.80), h: way(1), h + 4: way(1), h + 6: way(.82), h + 9: way(.32), h + 13: way(.04)},
+              side={5: side(.4), h - 1: side(1), h + 6: side(1), h + 12: side(.15)}, wrist={4: .45, 6: .1, h - 1: 0, h + 6: 0, h + 15: .95}, palm={3: (1, 0, 0), 6: (.85, 0, -.50), h: flat, h + 4: flat, h + 8: (.80, 0, -.60), h + 12: (1, .05, 0)}, lift={h - 3: 0, h: 8, h + 4: 8, h + 7: 0})
+    # the other hand is torn back to the belt, the elbow leads and the fist turns up
+    go(1); l0 = (gl[0] - joint(c, 'upper_arm.L')).normalized(); go(h); belt = (Vector((.215, -.145, 1.025)) - joint(c, 'upper_arm.L')).normalized(); rear = Vector((.25, .95, -.10)); to = lambda k: tuple(l0.lerp(belt, k)); out = lambda k: tuple(gl[3].lerp(rear, k))
+    swing_arm(c, '.L', gl, e, angle={3: 54, 5: 60, 7: 74, h: 84, h + 4: 84, h + 7: 76, h + 11: 62, h + 15: 54}, way={3: to(.12), 5: to(.45), 7: to(.85), h: to(1), h + 4: to(1), h + 7: to(.75), h + 11: to(.25), h + 15: to(.02)},
+              side={4: out(.25), h - 1: out(1), h + 5: out(1), h + 11: out(.3)}, wrist={3: .6, 6: 0, h + 7: 0, h + 15: .9}, palm={4: (-1, 0, .10), h: (-.45, 0, .90), h + 4: (-.45, 0, .90), h + 10: (-1, 0, .15)})
     look(c, {1: 0, h: 1, h + 5: 1, e - 3: 0, e: 0}); close(c, e); return c
 
 

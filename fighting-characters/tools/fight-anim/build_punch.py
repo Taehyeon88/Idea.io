@@ -5,6 +5,7 @@ sys.dont_write_bytecode = True; sys.path.insert(0, str(Path(__file__).resolve().
 import scene
 from stance import idle, hands, shoulders, feet as idle_feet, BOW, NECK, YAW, LEAD, REAR, HIPS, TURN
 from rigkit import Clip, euler
+from limbs import arm_at, go, guard_hand, joint, swing_arm
 from mathutils import Vector
 
 out = scene.target(); sc = bpy.context.scene; rig = bpy.data.objects['Rig']; opp = scene.opponent(rig)
@@ -43,6 +44,15 @@ def rei():
     c.hand('.R', back(.42), (-.215, -.56, 1.125), (.07, -.85, .45), (.8, 0, -.5)); c.pole('arm.R', back(.42), (-.55, .0, .62))
     c.hand('.L', back(.42), (.135, -.40, 1.06), (-.12, -.75, .55), (-.9, 0, .3)); c.pole('arm.L', back(.42), (.42, -.15, .50))
     hands(c, BACK, -.006); idle_feet(c, BACK); idle(c, END); idle_feet(c, END)
+    # both arms again by their elbows: the keys above give the poses, and in between the fist follows the forearm
+    gr, gl = guard_hand(c, '.R'), guard_hand(c, '.L'); hip, hit, lead, belt = arm_at(c, '.R', COIL), arm_at(c, '.R', HIT), arm_at(c, '.L', COIL), arm_at(c, '.L', HOLD); go(1); wr, wl = ((g[0] - joint(c, 'upper_arm' + s)).normalized() for g, s in ((gr, '.R'), (gl, '.L')))
+    mix = lambda a, b, k: tuple(Vector(a).lerp(Vector(b), k)); flat, tuck, rear = (.12, 0, -1), (-.60, 0, -.80), (.25, .95, -.10)
+    swing_arm(c, '.R', gr, END, angle={4: 81, 7: 91, COIL: 102, GO: 100, GO + 1: 95, GO + 2: 84, GO + 3: 69, GO + 4: 61, HIT - 1: 90, HIT: 145, HIT + 1: 162, SINK: 170, HOLD: 170, back(.1): 158, back(.25): 120, back(.4): 94, back(.55): 86, back(.8): 83},
+              way={4: mix(wr, hip[1], .25), 7: mix(wr, hip[1], .75), COIL: hip[1], GO: hip[1], GO + 2: mix(hip[1], hit[1], .06), GO + 3: mix(hip[1], hit[1], .16), GO + 4: mix(hip[1], hit[1], .40), HIT - 1: mix(hip[1], hit[1], .80), HIT: hit[1], HOLD: hit[1], back(.25): mix(hit[1], wr, .18), back(.55): mix(hit[1], wr, .68), back(.85): mix(hit[1], wr, .97)},
+              side={4: mix(gr[3], hip[2], .2), COIL: hip[2], GO: hip[2], GO + 3: mix(hip[2], tuck, .55), HIT - 1: tuck, back(.3): tuck, back(.7): mix(tuck, gr[3], .85)}, wrist={4: .6, COIL: 0, back(.5): 0, BACK: 1}, palm={4: mix(gr[2], hip[3], .2), COIL: hip[3], GO: hip[3], GO + 3: (.95, 0, .10), HIT: flat, HOLD: flat, back(.3): (.75, 0, -.65), back(.55): (1, .05, 0)}, lift={HIT - 3: 0, HIT: 8, HOLD: 8, back(.35): 0})
+    swing_arm(c, '.L', gl, END, angle={4: 67, 7: 100, COIL: 128, GO: 124, GO + 2: 96, GO + 4: 78, HIT - 1: 80, HIT + 1: 84, HOLD: 84, back(.2): 78, back(.5): 66, back(.8): 56, BACK: 52.8},
+              way={4: mix(wl, lead[1], .35), 7: mix(wl, lead[1], .8), COIL: lead[1], GO: lead[1], GO + 3: mix(lead[1], belt[1], .60), GO + 4: mix(lead[1], belt[1], .92), HIT: belt[1], HOLD: belt[1], back(.25): mix(belt[1], wl, .25), back(.6): mix(belt[1], wl, .8), back(.9): mix(belt[1], wl, 1)},
+              side={COIL: lead[2], GO: lead[2], GO + 2: mix(lead[2], rear, .45), GO + 4: rear, HOLD: rear, back(.5): mix(rear, gl[3], .6), back(.9): gl[3]}, wrist={4: .7, COIL: .1, GO + 2: 0, back(.35): 0, BACK: 1}, palm={COIL: lead[3], GO: lead[3], GO + 3: (-1, 0, .2), HIT: (-.45, 0, .9), HOLD: (-.45, 0, .9), back(.45): (-1, 0, .15)})
     fr = [1, COIL, GO, GO + 2, GO + 4, HIT - 1, SINK, HOLD, back(.2), back(.4), back(.6), BACK, END]; low = {1, BACK, END}
     c.gaze(fr, YAW, {f: BOW if f in low else 10 for f in fr}, {f: NECK for f in low}); return c
 

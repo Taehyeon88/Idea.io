@@ -27,12 +27,12 @@ def chains(rig):
 class Sim:
     def __init__(s, rig, speed=0., tied=False):
         """speed: metres per second she travels while the clip runs on the spot. above 0 the cloth streams back and makes room for swinging arms. tied: the empty sleeves never part from the coat"""
-        s.rig = rig; s.speed = speed; s.tied = tied; s.gain = 0.; s.vary = False; s.still = {}; s.phase = s.fall = s.air = 0.; s.lay = False; s.C = chains(rig); s.B = rig.data.bones; s.p = {}; s.old = {}; s.last = {}
+        s.rig = rig; s.speed = speed; s.breeze = 0.; s.tied = tied; s.gain = 0.; s.vary = False; s.still = {}; s.phase = s.fall = s.air = 0.; s.lay = False; s.C = chains(rig); s.B = rig.data.bones; s.p = {}; s.old = {}; s.last = {}
         s.rest = {k: [s.B[n].head_local.copy() for n in v] + [s.B[v[-1]].tail_local.copy()] for k, v in s.C.items()}; s.caps = []
         for a, b, r in CAPS:
             for sd in (('.L', '.R') if a in ('thigh', 'shin') else ('',)): s.caps.append((a + sd, b + sd, r))
 
-    def wind(s, k): t = k.split('_')[0]; return WIND.get(k, WIND[t]) * s.speed + min(LIFT[t][0] * s.fall, LIFT[t][1]) + PULL[t] * math.degrees(math.atan(s.gain / 9.8))      # degrees
+    def wind(s, k): t = k.split('_')[0]; return WIND.get(k, WIND[t]) * (s.speed + (0 if t == 'hair' else s.breeze)) + min(LIFT[t][0] * s.fall, LIFT[t][1]) + PULL[t] * math.degrees(math.atan(s.gain / 9.8))      # degrees
 
     @property
     def run(s): return min(1, s.speed / 1.5)      # 0 standing, 1 running: how far the cloth obeys the rules of the run
@@ -40,7 +40,7 @@ class Sim:
     def target(s, k, blown=True):
         par = s.B[s.C[k][0]].parent.name; M = s.rig.pose.bones[par].matrix @ s.B[par].matrix_local.inverted(); q = M.to_quaternion(); f = STYLE[k.split('_')[0]][2]
         t = 2 * math.atan2(q.z, q.w); yaw = Quaternion((0, 0, 1), t); q = yaw.slerp(q if yaw.dot(q) > 0 else -q, f); r = s.rest[k]
-        if blown and (s.speed or s.fall or s.gain): q = Quaternion((1, 0, 0), math.radians(s.wind(k))) @ q
+        if blown and (s.speed or s.breeze or s.fall or s.gain): q = Quaternion((1, 0, 0), math.radians(s.wind(k))) @ q
         p0 = M @ r[0]; return [p0 + q @ (x - r[0]) for x in r]
 
     def wave(s, t, full):
@@ -172,6 +172,28 @@ def falls(rig, first, last, loop=False):
     n = last - first + 1; return {first + i: (float(a), float(b)) for i, (a, b) in enumerate(zip(v[-n:], air[-n:]))}
 
 
+def outside(rig, s, frames, hair='hair_B', coat='coat_B'):
+    """after a jump hair and coat settle separately and the tips sink through the coat. lift them back to where they lie in the first frame"""
+    if hair not in s.C or coat not in s.C: return
+    P = rig.pose.bones; line = lambda k: [P[n].head.copy() for n in s.C[k]] + [P[s.C[k][-1]].tail.copy()]; need = None
+    def gap(p, c):      # seen from the side: how far p lies behind the coat, and the way out
+        best = None
+        for a, b in zip(c, c[1:]):
+            d = Vector((0, b.y - a.y, b.z - a.z)); l = max(d.length, 1e-6); d /= l; e = Vector((0, p.y - a.y, p.z - a.z)); h = (e - d * max(0, min(l, e.dot(d)))).length; n = Vector((0, -d.z, d.y))
+            if best is None or h < best[0]: best = (h, e.dot(n), n)
+        return best[1:]
+    for f in frames:
+        bpy.context.scene.frame_set(f); bpy.context.view_layer.update(); q, c = line(hair), line(coat); r = s.rest[hair]
+        if need is None: need = [gap(x, c)[0] for x in q]; continue
+        for _ in range(3):
+            for i in range(1, len(q)):
+                g, n = gap(q[i], c)
+                if g < need[i]: q[i] += n * (need[i] - g)
+                d = q[i] - q[i - 1]; q[i] = q[i - 1] + d * ((r[i] - r[i - 1]).length / max(d.length, 1e-6))
+        s.p = {k: line(k) for k in s.C}; s.p[hair] = q; z = s.quats()
+        for n in s.C[hair]: b = P[n]; was = b.rotation_quaternion.copy(); b.rotation_quaternion = z[n] if z[n].dot(was) > 0 else -z[n]; b.keyframe_insert('rotation_quaternion', frame=f)
+
+
 def wipe(act, names):
     for l in act.layers:
         for st in l.strips:
@@ -188,12 +210,14 @@ def settle(rig, act, frame=1):
     for n, q in s.quats().items(): p = rig.pose.bones[n]; p.rotation_mode = 'QUATERNION'; p.rotation_quaternion = q; p.keyframe_insert('rotation_quaternion', frame=frame)
 
 
-def bake(rig, act, first, last, loop=False, every=2, home=0, speed=0., stride=0., before=None, after=None, tied=False):
+def bake(rig, act, first, last, loop=False, every=2, home=0, speed=0., stride=0., before=None, after=None, tied=False, hold=(), breeze=0.):
     """every: key spacing in frames. loop: run the clip a few times and keep the last round, so the seam closes. last shows the first pose again.
+    hold: frames in which the game stands still for a hit. the cloth stands still with the body
+    breeze: metres per second of a walk on the spot, or a list with one value per frame. only the coat and the sash trail, the hair stays on her back
     speed: metres per second of a run on the spot. a list when it changes, one value per frame. stride: metres in one round of the run. tied: see Sim
     before, after: the looping clips she comes from and goes into, (action, first, last, speed). the cloth arrives moving as in the first and leaves as in the second
     home: over the last frames ease the cloth into its first shape, so a clip that returns to its start hands over without a pop"""
-    sc = bpy.context.scene; use(rig, act); names = [n for v in chains(rig).values() for n in v]; wipe(act, names); V = list(speed) if hasattr(speed, '__len__') else None; s = Sim(rig, V[0] if V else speed, tied); s.lay = True; K = {}; fall = falls(rig, first, last, loop) if not speed else {}
+    sc = bpy.context.scene; use(rig, act); names = [n for v in chains(rig).values() for n in v]; wipe(act, names); V = list(speed) if hasattr(speed, '__len__') else None; s = Sim(rig, V[0] if V else speed, tied); s.lay = True; K = {}; B = list(breeze) if hasattr(breeze, '__len__') else None; s.breeze = B[0] if B else breeze; fall = falls(rig, first, last, loop) if not speed else {}
     if V: gain = np.gradient(V) * sc.render.fps; gone = np.concatenate([[0], np.cumsum((np.array(V[1:]) + V[:-1]) / 2)]) / sc.render.fps; gone -= gone[-1] if V[-1] > V[0] else 0      # the ripple in the hair counts from where the run is joined
     if before:
         b, f0, f1, s.speed = before; use(rig, b); sc.frame_set(f0); bpy.context.view_layer.update(); s.step(240)
@@ -205,7 +229,8 @@ def bake(rig, act, first, last, loop=False, every=2, home=0, speed=0., stride=0.
         for f in range(first, last + (not loop)):      # the last pose is the first one: stepping both would make the cloth stutter
             sc.frame_set(f); s.fall, s.air = fall.get(f, (0., 0.)); s.phase = 2 * math.pi * (f - first) / max(last - first, 1)
             if V: s.vary = True; s.speed, s.gain, s.phase = V[f - first], float(gain[f - first]), 2 * math.pi * gone[f - first] / stride
-            s.step(1)
+            if B: s.vary = True; s.breeze = B[f - first]
+            if f not in hold: s.step(1)
             if (f - first) % every == 0 or f == last: K[f] = s.quats()
     if loop: K[last] = K[first]
     goal = {}
@@ -227,3 +252,4 @@ def bake(rig, act, first, last, loop=False, every=2, home=0, speed=0., stride=0.
             if lead and f - first < 8: q = Quaternion().slerp(lead[n], 1 - (f - first) / 8) @ q
             if n in prev and prev[n].dot(q) < 0: q = -q
             prev[n] = q; p = rig.pose.bones[n]; p.rotation_mode = 'QUATERNION'; p.rotation_quaternion = q; p.keyframe_insert('rotation_quaternion', frame=f)
+    if any(a > 0 for a, _ in fall.values()): outside(rig, s, sorted(K))

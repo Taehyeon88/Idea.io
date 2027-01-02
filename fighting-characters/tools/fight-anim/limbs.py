@@ -2,7 +2,7 @@
 everything is read and written in the clip's own sides, so a mirrored clip needs nothing special"""
 import bpy, math
 import numpy as np
-from mathutils import Matrix, Vector
+from mathutils import Matrix, Quaternion, Vector
 
 STEP = ('LINEAR', 'AUTO')
 
@@ -47,6 +47,32 @@ def arm(c, sd, keys, fast=0, shift=None):
         go(f); Q = turned(c, 'upper_chest'); u, v, k, p = (Q @ unit(t(f)) for t in T); s = joint(c, 'upper_arm' + sd); e = s + u * A; w = e + v * B
         if move: w = w + Vector(move(f))
         c.hand(sd, f, w, k, p, STEP); bend(c, 'arm' + sd, 'forearm' + sd, f, s, e, w, (e - (s + w) / 2).normalized() * .45)
+
+
+def guard_hand(c, sd, f=1):
+    """the hand as it is on this frame: wrist, knuckles, palm and the side the elbow points to"""
+    go(f); s, e, w = (joint(c, b + sd) for b in ('upper_arm', 'forearm', 'hand')); M = c.P[c._n('ik_hand' + sd)].matrix; d = (w - s).normalized(); o = e - s
+    return w, c._v(M.col[1].to_3d()), c._v(M.col[2].to_3d()), (o - d * o.dot(d)).normalized()
+
+
+def arm_at(c, sd, f):
+    """the arm on this frame, in the terms of swing_arm: elbow angle, way, side and palm"""
+    w, _, p, n = guard_hand(c, sd, f); s, e = joint(c, 'upper_arm' + sd), joint(c, 'forearm' + sd); return 180 - math.degrees((e - s).angle(w - e)), (w - s).normalized(), n, p
+
+
+def swing_arm(c, sd, g, end, angle, way, side, wrist, palm, lift=None):
+    """punch and pull back by the elbow. every argument is {frame: value}, and the stance g stands at 1 and at the end.
+    angle: elbow. way: from the shoulder to the wrist. side: where the elbow points. wrist: how much of the stance's wrist bend is left, 0 straight. lift: degrees the fist is raised towards its back, so that a flat fist does not hang.
+    the fist follows the forearm, so the wrist can not break however fast the arm goes"""
+    a, b = (c.rig.data.bones[n + sd].length for n in ('upper_arm', 'forearm')); go(1); s = joint(c, 'upper_arm' + sd)
+    def frame(v, n): n = (n - v * n.dot(v)).normalized(); return Matrix((v, n, v.cross(n))).transposed()
+    def elbow(s, d, r, e): u = (a * a - b * b + r * r) / (2 * r); return s + d * u + (e - d * e.dot(d)).normalized() * math.sqrt(max(0, a * a - u * u))
+    r, d = (g[0] - s).length, (g[0] - s).normalized(); v = (g[0] - elbow(s, d, r, g[3])).normalized(); bent = Vector((1, 0, 0)).rotation_difference(frame(v, g[3]).inverted() @ g[1])
+    A, W, E, L, H, U = (track({1: z, **k, end: z}) for k, z in ((angle, math.degrees(math.acos((a * a + b * b - r * r) / (2 * a * b)))), (way, d), (side, g[3]), (wrist, 1), (palm, g[2]), (lift or {}, 0)))
+    for f in range(1, end + 1):
+        go(f); s = joint(c, 'upper_arm' + sd); d, e = Vector(W(f)).normalized(), Vector(E(f)); r = math.sqrt(a * a + b * b - 2 * a * b * math.cos(math.radians(A(f)[0]))); w = s + d * r; m = elbow(s, d, r, e)
+        k = frame((w - m).normalized(), e) @ (Quaternion().slerp(bent, L(f)[0]) @ Vector((1, 0, 0))); p = Vector(H(f)); up = math.radians(U(f)[0]); k = k * math.cos(up) - (p - k * p.dot(k)).normalized() * math.sin(up)
+        c.hand(sd, f, w, k, p, STEP); bend(c, 'arm' + sd, 'forearm' + sd, f, s, m, w, (e - d * e.dot(d)).normalized() * .45)
 
 
 def read_leg(c, sd, f):
