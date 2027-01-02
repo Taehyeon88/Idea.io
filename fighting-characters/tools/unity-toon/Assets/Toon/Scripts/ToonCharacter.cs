@@ -43,7 +43,7 @@ public class ToonCharacter : MonoBehaviour
     public void PickView(Transform cam)
     {
         if (views.Count == 0) return;
-        parts ??= GetComponentsInChildren<Renderer>(true); bool front = clip >= 0 && clip < clips.Count && clips[clip] && frontClips.Contains(clips[clip].name); float a = 0;
+        parts ??= GetComponentsInChildren<Renderer>(true); bool front = clip >= 0 && clip < clips.Count && clips[clip] && frontClips.Contains(clips[clip].name); float a = 0; bool turned = impact && impact.scene && clip >= 0 && clip < clips.Count && clips[clip] && impact.scene.Turned(clips[clip].name, Mathf.Min(Stepped(Wrapped), clips[clip].length)); front |= turned;      // 돌아선 뒤에는 정면용 옷을 입는다. 바지의 그늘만 옆모습용을 그대로 쓴다
         if (head)
         {
             var f = Vector3.ProjectOnPlane(head.TransformDirection(headForward), transform.up); var c = Vector3.ProjectOnPlane(-cam.forward, transform.up); a = Vector3.SignedAngle(f, c, transform.up) * (transform.lossyScale.x < 0 ? -1 : 1);
@@ -53,7 +53,7 @@ public class ToonCharacter : MonoBehaviour
         {
             if (!r) continue;
             var v = views.Find(x => x.name == r.name); if (v == null) continue;
-            r.enabled = v.view switch { "side" => !front, "front" => front, "face_side" => side, "face_front" => !side, "profile" => profile, _ => true };
+            r.enabled = v.view switch { "side" => !front || turned && r.name.StartsWith("Ink_Trousers"), "front" => front && !(turned && r.name.StartsWith("Ink_Trousers")), "face_side" => side, "face_front" => !side, "profile" => profile, _ => true };
         }
     }
 

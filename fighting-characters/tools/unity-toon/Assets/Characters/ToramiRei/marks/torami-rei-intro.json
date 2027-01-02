@@ -1,0 +1,194 @@
+{
+ "high": 0,
+ "gone": [],
+ "loop": false,
+ "spots": [
+  {
+   "time": 6.383333333333334,
+   "kind": "dust",
+   "at": {
+    "x": 0.13,
+    "y": 0.0,
+    "z": -0.283
+   },
+   "back": true,
+   "size": 0.5,
+   "shake": 0,
+   "stop": 4,
+   "seed": 35,
+   "sound": "",
+   "volume": 0,
+   "man": false
+  },
+  {
+   "time": 6.483333333333333,
+   "kind": "dust",
+   "at": {
+    "x": -0.1204,
+    "y": 0.0,
+    "z": 0.3862
+   },
+   "back": false,
+   "size": 0.85,
+   "shake": 2.5,
+   "stop": 4,
+   "seed": 36,
+   "sound": "",
+   "volume": 0,
+   "man": false
+  },
+  {
+   "time": 0.8333333333333334,
+   "kind": "sound",
+   "at": {
+    "x": -0.0,
+    "y": 0.0,
+    "z": -0.0
+   },
+   "back": false,
+   "size": 0,
+   "shake": 0,
+   "stop": 4,
+   "seed": 5,
+   "sound": "crack",
+   "volume": 0.5,
+   "man": false
+  },
+  {
+   "time": 1.05,
+   "kind": "sound",
+   "at": {
+    "x": -0.0,
+    "y": 0.0,
+    "z": -0.0
+   },
+   "back": false,
+   "size": 0,
+   "shake": 0,
+   "stop": 4,
+   "seed": 6,
+   "sound": "crack",
+   "volume": 0.6,
+   "man": false
+  },
+  {
+   "time": 1.4666666666666666,
+   "kind": "sound",
+   "at": {
+    "x": -0.0,
+    "y": 0.0,
+    "z": -0.0
+   },
+   "back": false,
+   "size": 0,
+   "shake": 0,
+   "stop": 4,
+   "seed": 7,
+   "sound": "crack",
+   "volume": 0.6,
+   "man": false
+  },
+  {
+   "time": 1.7,
+   "kind": "sound",
+   "at": {
+    "x": -0.0,
+    "y": 0.0,
+    "z": -0.0
+   },
+   "back": false,
+   "size": 0,
+   "shake": 0,
+   "stop": 4,
+   "seed": 8,
+   "sound": "crack",
+   "volume": 0.7,
+   "man": false
+  },
+  {
+   "time": 4.566666666666666,
+   "kind": "sound",
+   "at": {
+    "x": -0.0,
+    "y": 0.0,
+    "z": -0.0
+   },
+   "back": false,
+   "size": 0,
+   "shake": 0,
+   "stop": 4,
+   "seed": 9,
+   "sound": "lighter",
+   "volume": 0.6,
+   "man": true
+  },
+  {
+   "time": 5.483333333333333,
+   "kind": "sound",
+   "at": {
+    "x": -0.0,
+    "y": 0.0,
+    "z": -0.0
+   },
+   "back": false,
+   "size": 0,
+   "shake": 0,
+   "stop": 4,
+   "seed": 10,
+   "sound": "exhale",
+   "volume": 0.45,
+   "man": false
+  },
+  {
+   "time": 6.316666666666666,
+   "kind": "sound",
+   "at": {
+    "x": -0.0,
+    "y": 0.0,
+    "z": -0.0
+   },
+   "back": false,
+   "size": 0,
+   "shake": 0,
+   "stop": 4,
+   "seed": 11,
+   "sound": "swing",
+   "volume": 0.22,
+   "man": false
+  },
+  {
+   "time": 6.366666666666666,
+   "kind": "sound",
+   "at": {
+    "x": -0.0,
+    "y": 0.0,
+    "z": -0.0
+   },
+   "back": false,
+   "size": 0,
+   "shake": 0,
+   "stop": 4,
+   "seed": 12,
+   "sound": "cloth",
+   "volume": 0.28,
+   "man": false
+  },
+  {
+   "time": 6.483333333333333,
+   "kind": "sound",
+   "at": {
+    "x": -0.0,
+    "y": 0.0,
+    "z": -0.0
+   },
+   "back": false,
+   "size": 0,
+   "shake": 0,
+   "stop": 4,
+   "seed": 13,
+   "sound": "land",
+   "volume": 0.2,
+   "man": false
+  }
+ ]
+}

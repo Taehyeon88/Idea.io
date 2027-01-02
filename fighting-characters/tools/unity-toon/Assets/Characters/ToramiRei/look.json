@@ -17,6 +17,12 @@
   {"name": "Sack_Tape", "light": "#67656B", "shade": "#4A484F", "threshold": 0},
   {"name": "Bag_Skin", "light": "#D9CDBD", "shade": "#B3A596", "threshold": 0}
  ],
+ "man": [
+  {"name": "Man_Suit", "light": "#7C878B", "shade": "#5D676B", "threshold": 0},
+  {"name": "Man_Skin", "light": "#E4E8E8", "shade": "#B9C2C2", "threshold": 0},
+  {"name": "Man_Lighter", "light": "#C9C5B8", "shade": "#8F8B80", "threshold": 0}
+ ],
+ "smoke_tip": [-0.023494, -0.174486, 1.561626],
  "materials": [
   {"name": "Body", "light": "#FFFFFF", "shade": "#FFFFFF", "threshold": -0.8},
   {"name": "Black", "light": "#000000", "shade": "#000000", "threshold": 0},
