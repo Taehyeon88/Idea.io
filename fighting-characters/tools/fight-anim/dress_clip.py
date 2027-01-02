@@ -1,7 +1,9 @@
-"""blender -b <clip.blend> -P dress_clip.py -- [loop] [hem] [sleeves]     finish a clip built on a full character model
+"""blender -b <clip.blend> -P dress_clip.py -- [loop] [hem] [sleeves] [kick] [floor]     finish a clip built on a full character model
 bakes coat, hair and sash follow-through, turns the opponent back into a plain grey dummy, keeps the palette colours exact.
 hem: for clips that point the toes. the trouser hem hangs from the shin instead of being dragged down by the foot
 sleeves: for clips that turn the shoulders far. the empty sleeves stay on the coat, or the white piping drawn across both is torn
+kick: for kicks. the far sleeve stays outside when the turning hips press the coat through it
+floor: for clips that stand up so far that the hem dips into the floor. where it does not, leave this out: the coat folds more
 a clip between two others names them in act['from'] and act['to']: their finished files must lie in the same folder
 run it again after editing body keys"""
 import bpy, sys
@@ -31,7 +33,8 @@ if 'travel' in act:      # she speeds up or slows down. the cloth joins the clip
 hold = set(act.get('hold', ()))      # hitstop, set by build_combo.py and retime.py
 pace = act.get('pace', 0.); breeze = [max(0., x) for x in pace] if hasattr(pace, '__len__') else max(0., pace)      # a walk. backwards the coat only hangs: pulled forward its hem folds against the legs, and in unity the black side shows through the lining
 home = 12 if more else min(20, (sc.frame_end - sc.frame_start) // 4) if back else 0
-swing.bake(rig, act, sc.frame_start, sc.frame_end + ('loop' in sys.argv), 'loop' in sys.argv, home=home, speed=speed, tied='sleeves' in sys.argv, hold=hold, breeze=breeze, **more)
+keys = swing.bake(rig, act, sc.frame_start, sc.frame_end + ('loop' in sys.argv), 'loop' in sys.argv, home=home, speed=speed, tied='sleeves' in sys.argv, hold=hold, breeze=breeze, low=.20 if 'floor' in sys.argv else .13, **more)
+if 'kick' in sys.argv: swing.aside(rig, keys, bpy.data.objects['Coat_Side'], bpy.data.objects['Coat_Sleeves_Side'], hold)
 if more:
     for x in (more['before'][0], more['after'][0]): bpy.data.actions.remove(x)
 for o in ms: o.hide_viewport = False

@@ -25,9 +25,9 @@ def chains(rig):
 
 
 class Sim:
-    def __init__(s, rig, speed=0., tied=False):
-        """speed: metres per second she travels while the clip runs on the spot. above 0 the cloth streams back and makes room for swinging arms. tied: the empty sleeves never part from the coat"""
-        s.rig = rig; s.speed = speed; s.breeze = 0.; s.tied = tied; s.gain = 0.; s.vary = False; s.still = {}; s.phase = s.fall = s.air = 0.; s.lay = False; s.C = chains(rig); s.B = rig.data.bones; s.p = {}; s.old = {}; s.last = {}
+    def __init__(s, rig, speed=0., tied=False, low=.13):
+        """speed: metres per second she travels while the clip runs on the spot. above 0 the cloth streams back and makes room for swinging arms. tied: the empty sleeves never part from the coat. low: how near the floor the end of the coat's bones may come. the hem hangs up to 18 cm below it"""
+        s.rig = rig; s.speed = speed; s.breeze = 0.; s.tied = tied; s.low = low; s.gain = 0.; s.vary = False; s.still = {}; s.phase = s.fall = s.air = 0.; s.lay = False; s.C = chains(rig); s.B = rig.data.bones; s.p = {}; s.old = {}; s.last = {}
         s.rest = {k: [s.B[n].head_local.copy() for n in v] + [s.B[v[-1]].tail_local.copy()] for k, v in s.C.items()}; s.caps = []
         for a, b, r in CAPS:
             for sd in (('.L', '.R') if a in ('thigh', 'shin') else ('',)): s.caps.append((a + sd, b + sd, r))
@@ -76,16 +76,27 @@ class Sim:
                         if k.startswith('coat') and i > 1:      # the cloth between two joints must clear the leg as well
                             h = (p[i] + p[i - 1]) / 2; u = max(0, min(1, (h - a).dot(ab) / ab.length_squared)); d = h - (a + ab * u); l = yaw.inverted() @ d; l.x *= wide[0]; l.y *= wide[1]
                             if l.length < r + pad: e = (d.normalized() if d.length > 1e-5 else side) + side * lean; p[i] = p[i] + e.normalized() * min(r + pad - l.length, .05)
-                    p[i].z = max(p[i].z, .13 if k.startswith('coat') else .02); d = p[i] - p[i - 1]; p[i] = p[i - 1] + d * (L[i - 1] / max(d.length, 1e-6))
+                    p[i].z = max(p[i].z, s.low if k.startswith('coat') else .02); d = p[i] - p[i - 1]; p[i] = p[i - 1] + d * (L[i - 1] / max(d.length, 1e-6))
                 if k[-1] in arms and k.startswith('coat'):
                     s.clear(p, *arms[k[-1]], s.run)
                     for i in range(1, len(p)): d = p[i] - p[i - 1]; p[i] = p[i - 1] + d * (L[i - 1] / max(d.length, 1e-6))
         s.between(caps[:4])
+        if s.low > .13: s.lift()
         firm = 1 if s.tied else max(s.run, s.air)
         if firm: s.ride('coat_L', 'sleeve_L', firm); s.ride('coat_R', 'sleeve_R', firm)      # the empty sleeves move with the coat, so lines drawn across both stay whole
         free = max(s.run, min(1, s.fall / 2))      # in a run or a fall the hair flies up off her back and settles on it again afterwards
         if s.lay and free < 1: s.ride('coat_B', 'hair_B', 1 - free)      # left to itself the hair cuts through the coat
         if free: s.over(free)
+
+    def lift(s):
+        """the coat ends above the floor: a part that would hang lower is laid out to the side it already leans to"""
+        for k in s.p:
+            if not k.startswith('coat'): continue
+            p, r = s.p[k], s.rest[k]
+            for i in range(1, len(p)):
+                l = (r[i] - r[i - 1]).length; d = p[i] - p[i - 1]; d = d * (l / max(d.length, 1e-6)); p[i] = p[i - 1] + d; need = s.low + (r[i].z - r[-1].z) * .8
+                if p[i].z < need:
+                    z = max(-l, min(l, need - p[i - 1].z)); h = Vector((d.x, d.y, 0)) + s.yaw @ Vector((r[1].x, .3, 0)).normalized() * .02; p[i] = p[i - 1] + h.normalized() * math.sqrt(max(0, l * l - z * z)) + Vector((0, 0, z))
 
     def arms(s):
         """per side: the direction the coat gives way (back and a little outwards) and points along the arm with their thickness"""
@@ -147,7 +158,7 @@ class Sim:
                                 if g > 0: e = back * min(g + max(0, -d.dot(back)), .04); A_[i] += e * (1 - t) * 1.4; B_[i] += e * t * 1.4
             for k in (m, n):
                 q, R = s.p[k], s.rest[k]
-                for i in range(1, len(q)): q[i].z = max(q[i].z, .13); d = q[i] - q[i - 1]; q[i] = q[i - 1] + d * ((R[i] - R[i - 1]).length / max(d.length, 1e-6))
+                for i in range(1, len(q)): q[i].z = max(q[i].z, s.low); d = q[i] - q[i - 1]; q[i] = q[i - 1] + d * ((R[i] - R[i - 1]).length / max(d.length, 1e-6))
 
     def quats(s):
         out = {}
@@ -194,6 +205,43 @@ def outside(rig, s, frames, hair='hair_B', coat='coat_B'):
         for n in s.C[hair]: b = P[n]; was = b.rotation_quaternion.copy(); b.rotation_quaternion = z[n] if z[n].dot(was) > 0 else -z[n]; b.keyframe_insert('rotation_quaternion', frame=f)
 
 
+def aside(rig, frames, coat, sleeve, hold=(), chain='sleeve_L', most=.14):
+    """a high kick turns the hips so far that the coat is pressed through the empty sleeve behind it, and the sleeve shows on the lining.
+    coat, sleeve: the two meshes. the sleeve is moved out until no more of it lies inside the coat than in the first frame. hold: see bake"""
+    from mathutils.bvhtree import BVHTree
+    sc = bpy.context.scene; P = rig.pose.bones; names = sorted(b.name for b in rig.data.collections['Swing'].bones if b.name.startswith(chain)); show = [(m, m.show_viewport) for o in (coat, sleeve) for m in o.modifiers]; hid = [(o, o.hide_viewport) for o in (coat, sleeve)]
+    for o, _ in hid: o.hide_viewport = False
+    for m, _ in show: m.show_viewport = m.type == 'ARMATURE'
+    g = {x.index for x in sleeve.vertex_groups if x.name in names}; loose = [v.index for v in sleeve.data.vertices if sum(w.weight for w in v.groups if w.group in g) > .9]
+    def inside():      # the loose points of the sleeve that lie in the coat
+        d = bpy.context.evaluated_depsgraph_get(); t = BVHTree.FromObject(coat, d); e = sleeve.evaluated_get(d).data; out = set()
+        for i in loose:
+            p = e.vertices[i].co; at, n, _, _ = t.find_nearest(p)
+            if (at - p).dot(n) > .003: out.add(i)
+        return out
+    def turn(f, by):
+        sc.frame_set(f); bpy.context.view_layer.update(); p = [P[n].head.copy() for n in names] + [P[names[-1]].tail.copy()]; L = [(b - a).length for a, b in zip(p, p[1:])]
+        for i in range(1, len(p)): p[i] += by * min(1, i / 1.5); d = p[i] - p[i - 1]; p[i] = p[i - 1] + d * (L[i - 1] / d.length)
+        for i, n in enumerate(names): b = P[n]; h = b.matrix.to_3x3(); q = (h.inverted() @ (p[i + 1] - p[i])); b.rotation_quaternion = b.rotation_quaternion @ Vector((0, 1, 0)).rotation_difference(q); bpy.context.view_layer.update()
+    frames = sorted(frames); sc.frame_set(frames[0]); known = inside(); far = np.linspace(0, most, 8); chest = P['upper_chest']; W, K = [], []
+    for f in frames:      # the shortest way out, to her left and a little back
+        sc.frame_set(f); bpy.context.view_layer.update(); w = chest.matrix.to_3x3() @ chest.bone.matrix_local.to_3x3().inverted() @ Vector((1, .35, 0)); w.z = 0; w.normalize(); W.append(w); n = []
+        for x in far:
+            if x: turn(f, w * float(x))
+            n.append(len(inside() - known))
+            if n[-1] < 2: break
+        K.append(far[next(i for i, c in enumerate(n) if c <= min(n) + 1)])
+    go = [i for i, f in enumerate(frames) if f not in hold]; top = np.array([max(K[j] for j in go[max(0, i - 1):i + 2]) for i in range(len(go))]); size = np.convolve(np.pad(top, 2, 'edge'), [.1, .2, .4, .2, .1], 'valid'); size[0] = size[-1] = 0
+    at = [max(j for j, g in enumerate(go) if g <= i) for i in range(len(frames))]; size, W = [size[j] for j in at], [W[go[j]] for j in at]      # it stands still in the hitstop
+    for f, w, x in zip(frames, W, size):
+        if x < 1e-4: continue
+        turn(f, w * float(x))
+        for n in names: P[n].keyframe_insert('rotation_quaternion', frame=f)
+    for m, v in show: m.show_viewport = v
+    for o, v in hid: o.hide_viewport = v
+    print('aside', chain, 'by', [round(float(x) * 100) for x in size], 'cm')
+
+
 def wipe(act, names):
     for l in act.layers:
         for st in l.strips:
@@ -210,14 +258,14 @@ def settle(rig, act, frame=1):
     for n, q in s.quats().items(): p = rig.pose.bones[n]; p.rotation_mode = 'QUATERNION'; p.rotation_quaternion = q; p.keyframe_insert('rotation_quaternion', frame=frame)
 
 
-def bake(rig, act, first, last, loop=False, every=2, home=0, speed=0., stride=0., before=None, after=None, tied=False, hold=(), breeze=0.):
+def bake(rig, act, first, last, loop=False, every=2, home=0, speed=0., stride=0., before=None, after=None, tied=False, hold=(), breeze=0., low=.13):
     """every: key spacing in frames. loop: run the clip a few times and keep the last round, so the seam closes. last shows the first pose again.
     hold: frames in which the game stands still for a hit. the cloth stands still with the body
     breeze: metres per second of a walk on the spot, or a list with one value per frame. only the coat and the sash trail, the hair stays on her back
-    speed: metres per second of a run on the spot. a list when it changes, one value per frame. stride: metres in one round of the run. tied: see Sim
+    speed: metres per second of a run on the spot. a list when it changes, one value per frame. stride: metres in one round of the run. tied, low: see Sim
     before, after: the looping clips she comes from and goes into, (action, first, last, speed). the cloth arrives moving as in the first and leaves as in the second
     home: over the last frames ease the cloth into its first shape, so a clip that returns to its start hands over without a pop"""
-    sc = bpy.context.scene; use(rig, act); names = [n for v in chains(rig).values() for n in v]; wipe(act, names); V = list(speed) if hasattr(speed, '__len__') else None; s = Sim(rig, V[0] if V else speed, tied); s.lay = True; K = {}; B = list(breeze) if hasattr(breeze, '__len__') else None; s.breeze = B[0] if B else breeze; fall = falls(rig, first, last, loop) if not speed else {}
+    sc = bpy.context.scene; use(rig, act); names = [n for v in chains(rig).values() for n in v]; wipe(act, names); V = list(speed) if hasattr(speed, '__len__') else None; s = Sim(rig, V[0] if V else speed, tied, low); s.lay = True; K = {}; B = list(breeze) if hasattr(breeze, '__len__') else None; s.breeze = B[0] if B else breeze; fall = falls(rig, first, last, loop) if not speed else {}
     if V: gain = np.gradient(V) * sc.render.fps; gone = np.concatenate([[0], np.cumsum((np.array(V[1:]) + V[:-1]) / 2)]) / sc.render.fps; gone -= gone[-1] if V[-1] > V[0] else 0      # the ripple in the hair counts from where the run is joined
     if before:
         b, f0, f1, s.speed = before; use(rig, b); sc.frame_set(f0); bpy.context.view_layer.update(); s.step(240)
@@ -253,3 +301,4 @@ def bake(rig, act, first, last, loop=False, every=2, home=0, speed=0., stride=0.
             if n in prev and prev[n].dot(q) < 0: q = -q
             prev[n] = q; p = rig.pose.bones[n]; p.rotation_mode = 'QUATERNION'; p.rotation_quaternion = q; p.keyframe_insert('rotation_quaternion', frame=f)
     if any(a > 0 for a, _ in fall.values()): outside(rig, s, sorted(K))
+    return sorted(K)

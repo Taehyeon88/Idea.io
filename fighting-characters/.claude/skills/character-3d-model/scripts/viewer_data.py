@@ -1,5 +1,5 @@
 """Blender, called by viewer.py: what the GLB cannot carry. on the model .blend: two-tone colours, outline widths, face light.
-on a clip .blend: the motion alone, as a rig-only GLB"""
+on a clip .blend: the motion alone, as a rig-only GLB. a punching bag (fight-anim/bag.py) goes into a second GLB with its own mesh, <out>.bag.glb"""
 import bpy, json, os, sys
 import numpy as np
 mode, out = sys.argv[-2:]; rig = bpy.data.objects['Rig']
@@ -9,7 +9,14 @@ if mode == 'clip':
     for o in bpy.data.objects:
         if o.type == 'MESH': o.hide_viewport = True
     bpy.context.scene.frame_end = max(bpy.context.scene.frame_end, round(rig.animation_data.action.frame_range[1]))      # a loop keeps its first pose one frame past the end: without it the seam skips a frame
-    bpy.ops.export_scene.gltf(filepath=out, export_format='GLB', use_selection=True, export_animations=True, export_animation_mode='ACTIVE_ACTIONS', export_yup=True, export_frame_range=True, export_anim_slide_to_zero=True)
+    GLB = dict(export_format='GLB', use_selection=True, export_animations=True, export_animation_mode='ACTIVE_ACTIONS', export_yup=True, export_frame_range=True, export_anim_slide_to_zero=True); bpy.ops.export_scene.gltf(filepath=out, **GLB)
+    if 'Sack_Rig' in bpy.data.objects:
+        bpy.ops.object.select_all(action='DESELECT')
+        for n in ('Sack_Rig', 'Opponent_Rig', 'Sack', 'Sack_Straps', 'Bag_Legs'): o = bpy.data.objects[n]; o.hide_viewport = False; o.hide_set(False); o.select_set(True)
+        bpy.ops.export_scene.gltf(filepath=out + '.bag.glb', export_def_bones=True, export_image_format='NONE', export_texcoords=False, export_morph_normal=True, **GLB)
+    if 'blows' in bpy.context.scene:      # bag.py: the viewer draws ink and moves the camera from this. seconds, and the axes of the GLB
+        fps = bpy.context.scene.render.fps; B = json.loads(bpy.context.scene['blows'])
+        json.dump([dict(t=(b['frame'] - 1) / fps, from_=(b['first'] - 1) / fps, level=b['level'], stop=b['stop'], slow=b['slow'], land=[(f - 1) / fps for f in b.get('land', [])], path=[[x, z, -y] for x, y, z in b['path']]) for b in B], open(out + '.blows.json', 'w'))
     print('clip', rig.animation_data.action.name)
 else:
     lined = []; hx = lambda c: '#' + ''.join('%02X' % round(255 * (12.92 * x if x <= .0031308 else 1.055 * x ** (1 / 2.4) - .055)) for x in c[:3]); mats, line = {}, {}

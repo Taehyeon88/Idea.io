@@ -17,10 +17,12 @@ def bl(blend, mode, out):
     print(*[l for l in r.stdout.splitlines() if l.startswith(('clip', 'viewer data'))], sep='\n')
 
 
+sounds = {}      # ../audio/<name>_<take>.wav: hit_light, hit_heavy, hit_finish, swing, fall
+for f in sorted((C.parent / 'audio').glob('*_[0-9].wav')): sounds.setdefault(f.stem[:-2], []).append(base64.b64encode(f.read_bytes()).decode())
 pack = lambda b: base64.b64encode(gzip.compress(b, 9, mtime=0)).decode()
 with tempfile.TemporaryDirectory() as t:
-    t = Path(t); bl(C / f'{name}.blend', 'model', t); T = json.loads((t / 'toon.json').read_text()); B = dict(np.load(t / 'body.npz')); shade = (t / 'shade.png').read_bytes(); clips = {}
-    for f in sorted((C.parent / 'animation').glob(f'{name}-*-model.blend')): k = f.stem.removeprefix(name + '-').removesuffix('-model'); bl(f, 'clip', t / f'{k}.glb'); clips[k] = pack((t / f'{k}.glb').read_bytes())
+    t = Path(t); bl(C / f'{name}.blend', 'model', t); T = json.loads((t / 'toon.json').read_text()); B = dict(np.load(t / 'body.npz')); shade = (t / 'shade.png').read_bytes(); clips, bags, blows = {}, {}, {}
+    for f in sorted((C.parent / 'animation').glob(f'{name}-*-model.blend')): k = f.stem.removeprefix(name + '-').removesuffix('-model'); bl(f, 'clip', t / f'{k}.glb'); clips[k] = pack((t / f'{k}.glb').read_bytes()); b = t / f'{k}.glb.bag.glb'; bags.update({k: pack(b.read_bytes())} if b.exists() else {}); b = t / f'{k}.glb.blows.json'; blows.update({k: json.loads(b.read_text())} if b.exists() else {})
 w = D.ROOT / 'work' / f'{name}-body' / 'viewer.glb'
 if not w.exists(): sys.exit(f'!! {w} is missing: run `run.py final` first')
 g = w.read_bytes(); n = struct.unpack('<I', g[12:16])[0]; j = json.loads(g[20:20 + n]); body = next(x for x in j['nodes'] if x.get('name') == 'Body' and 'mesh' in x)
@@ -32,7 +34,7 @@ im = j['images'][0]; v = j['bufferViews'][im['bufferView']]; o = 28 + n + v.get(
 for m in j['materials']: m.get('pbrMetallicRoughness', {}).pop('baseColorTexture', None)
 for k in ('images', 'textures', 'samplers'): j.pop(k, None)
 bn = g[28 + n:o] + bytes(v['byteLength']) + g[o + v['byteLength']:]; js = json.dumps(j).encode(); js += b' ' * (-len(js) % 4); g = struct.pack('<4sII', b'glTF', 2, 28 + len(js) + len(bn)) + struct.pack('<I4s', len(js), b'JSON') + js + struct.pack('<I4s', len(bn), b'BIN\0') + bn
-data = dict(tex=base64.b64encode(tex).decode(), toon=T, glb=pack(g), clips=clips, shade=base64.b64encode(shade).decode(), face=pack(B['face'][i].astype('<f4').tobytes()), ink=pack(B['ink'][i].astype('<f4').tobytes()))
+data = dict(tex=base64.b64encode(tex).decode(), toon=T, glb=pack(g), clips=clips, bags=bags, blows=blows, sounds=sounds, shade=base64.b64encode(shade).decode(), face=pack(B['face'][i].astype('<f4').tobytes()), ink=pack(B['ink'][i].astype('<f4').tobytes()))
 A = HERE.parent / 'assets'; html = (A / 'viewer.html').read_text(encoding='utf-8')
 for k, s in dict(TITLE=title, THREE=(A / 'three.bundle.js').read_text(encoding='utf-8').replace('</script', '<\\/script'), DATA=json.dumps(data)).items(): html = html.replace(f'%%{k}%%', s)
 out = C.parent / f'{name}-viewer.html'; out.write_text(html, encoding='utf-8', newline='\n'); print(out, f'{out.stat().st_size / 1e6:.1f} MB')
