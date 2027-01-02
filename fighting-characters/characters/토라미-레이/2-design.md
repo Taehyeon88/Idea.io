@@ -12,7 +12,7 @@
 - 고르지 않은 후보: [v5-front-compare.png](images/candidates/v5-front-compare.png), 체형을 더 키운 [v6-front-compare.png](images/candidates/v6-front-compare.png)
 - 쓰지 않는 이전 시안: [design-sheet-v2.png](images/design-sheet-v2.png), [stance-idle-v1.png](images/stance-idle-v1.png)
 
-**3D 모델의 기준 그림 (확정):** 몸, 코트, 바지는 대기 키포즈 [keypose-idle-v21.png](images/keypose-idle-v21.png), 얼굴은 정면 [design-front-v5.png](images/design-front-v5.png)을 따른다. 두 그림이 서로 다른 곳은 이 기준으로 정한다.
+**3D 모델의 기준 그림 (확정):** 몸, 코트, 바지는 대기 키포즈 [keypose-idle-v21.png](images/keypose-idle-v21.png), 얼굴은 정면 [design-front-v5.png](images/design-front-v5.png)을 따른다. **게임에서 보이는 옆얼굴과 가슴 옆선은 [design-side-ear.png](images/design-side-ear.png)를 따른다.** 두 그림이 서로 다른 곳은 이 기준으로 정한다.
 
 **3D용 참고 그림 (제안):** 코트를 걷은 [운동복 전신](images/ref-body-v1.png), [민머리 두상](images/ref-head-v1.png). 가려진 부분은 지어낸 것이다. 3D 모델은 [model/README.md](model/README.md)에 있다.
 
@@ -41,7 +41,8 @@
 - 허리: 가라데 띠처럼 묶어 두 끝을 늘어뜨린 산호색 띠
 - 손: 주먹부터 팔뚝까지 감은 흰 붕대
 - 신발: 굽이 낮은 검은 구두
-- 귀걸이: 짚색 물방울 모양 고리. 왼쪽 귀에서만 보인다. 오른쪽 귀는 앞머리와 옆머리에 덮여 있다.
+- 귀와 귀걸이: **게임에서 보이는 옆모습에 귀와 귀걸이가 반드시 보인다.** 귀걸이는 밝은 짚색 둥근 고리 안에 원판이 매달린 모양이다.
+- 가르마와 앞머리: 긴 앞머리는 귀걸이가 보이는 귀의 반대쪽으로 넘긴다. 확정한 네 방향 그림은 좌우가 반대이고 귀걸이도 물방울 모양이다. 그림을 다시 맞출지는 TBD
 - 소품: 입에 문 담배
 - 문신: 등에만 늑대 문신. 정면에서는 보이지 않는다. (제안)
 
@@ -51,7 +52,7 @@
 |---|---|---|---|---|
 | 주색 | 12 에보시 남색 | #363A67, #1C2542 | 바지 | 약 31 |
 | 보조색 | 6 두건 산호 | #D55766, #863B42 | 코트 안감, 허리띠, 머리 안쪽, 눈 | 약 10 |
-| 강조색 | 2 짚 | #B49A76, #726258 | 귀걸이 | 1 미만 |
+| 강조색 | 2 짚 | #B49A76, #726258. 귀걸이 고리의 밝은 면은 #E3CD98 (제안) | 귀걸이 | 1 미만 |
 | 세지 않는 색 | - | 검정, 피부색, 흰색 | 코트, 상의, 머리, 구두, 외곽선, 피부, 붕대, 담배 | 나머지 |
 
 ## 상징 요소

@@ -9,6 +9,7 @@ from mathutils.geometry import delaunay_2d_cdt
 HERE = Path(__file__).resolve().parent; ROOT = HERE.parents[3]; sys.path[:0] = [str(ROOT / 'tools/fight-anim'), str(ROOT / '.claude/skills/character-3d-model/scripts')]
 import drape, dress, stance, swing
 from rigkit import Clip
+sys.path.insert(0, str(HERE)); import upright
 T = json.loads((HERE / 'keypose.json').read_text(encoding='utf-8')); O = bpy.data.objects; A = np.array; NV, NU, COLLAR = 36, 43, 119      # 코트 격자의 줄, 칸, 칼라의 점 수
 FRONT = A([[1, 0, 0], [0, 0, -1], [0, 1, 0]], float); FRONT_FRAME = (T['front_meter'], *T['front_origin']); FRAME = (T['meter'], *T['origin'])
 JAW = [[700, 298], [782, 364], [787, 367.5], [796, 375], [804, 381.7], [812, 387.2], [821, 391], [835, 393]]; SLEEVE_OUT = .006; OFF = dict(Navy_Shade=.0019, Coral_Shade=.0016, Lines=.0026, Edge_Line=.0024, Eye_White=.0010, Iris=.0016); FACE = ['Body', 'Face_Lids', 'Hair_Cap', 'Hair_Sides', 'Hair_Back']
@@ -84,7 +85,7 @@ def lids():
         s.add((V, [[0, 1 + (j + 1) % nq, 1 + j] for j in range(nq)] + [g for k in range(m - 1) for j in range(nq) for g in ([1 + k * nq + j, 1 + k * nq + (j + 1) % nq, 1 + (k + 1) * nq + j], [1 + k * nq + (j + 1) % nq, 1 + (k + 1) * nq + (j + 1) % nq, 1 + (k + 1) * nq + j])], [{'head': 1.}] * len(V)), 'Skin')
     s.build('Clothes'); g = O['Body'].vertex_groups['Outline_Width']
     for v in O['Body'].data.vertices:      # 눈구멍과 콧구멍에는 외곽선을 넣지 않는다
-        if v.co.y < -.05 and (((abs(v.co.x) - .0345) / .040) ** 2 + ((v.co.z - 1.6245) / .026) ** 2 < 1 or (abs(v.co.x) < .022 and 1.580 < v.co.z < 1.606)): g.add([v.index], 0., 'REPLACE')
+        if v.co.y < -.05 and ((abs(v.co.x) > .012) * ((abs(v.co.x) - .0345) / .046) ** 2 + 9 * (abs(v.co.x) <= .012) + ((v.co.z - 1.6245) / .036) ** 2 < 1 or (.004 < abs(v.co.x) < .034 and 1.560 < v.co.z < 1.616)): g.add([v.index], 0., 'REPLACE')
 
 
 def side_copy(n, shape, drop=()):
@@ -147,21 +148,6 @@ def lit_jaw(cam, M):
             if at[j].value < 0: at[j].value = .6
 
 
-def curtain(cam, L):
-    """얼굴 너머로 떨어지는 반대편 머리. 원화처럼 얼굴 뒤에서 시작해 가슴 앞으로 나온다. 정확히 옆에서 볼 때만 맞다"""
-    r, u, d = cam.T; B = moves(); hd = float((B['head'][:3, :3] @ A([0, 0, 1.62]) + B['head'][:3, 3]) @ d); s = drape.Sheet('Hair_Curtain')
-    def lay(V, F, mat, o):
-        P, W = [], []
-        for x, y in V:
-            t = -.045 + .11 * ease((y - np.interp(x, *A(JAW).T) - 3) / (4 + 56 * np.clip((x - 838) / 14, 0, 1))) + .04 * ease((y - 390) / 32); p = r * ((x - FRAME[1]) * FRAME[0]) + u * ((FRAME[2] - y) * FRAME[0]) + d * (hd + t + o); q = 1 - np.clip((y - 330) / 110, 0, 1); M = B['head'] * q + B['upper_chest'] * (1 - q); P.append(np.linalg.inv(M[:3, :3]) @ (p - M[:3, 3])); W.append({'head': q, 'upper_chest': 1 - q})
-        s.add((P, [f if turn(V, f) else f[::-1] for f in F], W), mat)
-    ease = lambda t: np.clip(t, 0, 1) ** 2 * (3 - 2 * np.clip(t, 0, 1)); turn = lambda V, f: (V[f[1]][0] - V[f[0]][0]) * (V[f[2]][1] - V[f[0]][1]) < (V[f[1]][1] - V[f[0]][1]) * (V[f[2]][0] - V[f[0]][0])      # 앞면이 보는 쪽을 향하게
-    edge = [(x, float(np.interp(x, *A(JAW).T)) + k) for x in range(776, 842, 3) for k in (3, 7)]      # 턱선 바로 아래에서 앞으로 나온다
-    lay(*fill(T['curtain']['lining'], 5, edge), 'Coral', 0); lay(*fill(T['curtain']['hair'], 5), 'Hair', .004)
-    for mat, _, (V, F) in L['Curtain']: lay(V, F, mat, .008)
-    q = s.build('Hair', 'profile').data; sun = next(n for n in bpy.data.node_groups['Toon_Light'].nodes if n.name == 'Light_Direction').inputs[1].default_value; q.normals_split_custom_set_from_vertices([Vector(sun[:3]).normalized()] * len(q.vertices))      # 납작한 그림이라 그늘을 받지 않는다
-
-
 def trousers_front(L):
     """정면 그림의 바지 선과 그늘. 다리 폭이 다르므로 줄마다 다리의 양 끝에 맞춘다"""
     import view; view.pose('01_Stance_Front'); FT = T['trousers_front']; s = drape.Skin(['Trousers'], FRONT, FRONT_FRAME); m_, x0, y0 = FRONT_FRAME; q = np.stack([x0 + s.v[:, 0] / m_, y0 - s.v[:, 2] / m_], 1); sh = drape.Sheet('Ink_Trousers_Front'); at = lambda c, y: float(np.interp(y, [p[1] for p in c], [p[0] for p in c]))
@@ -180,6 +166,7 @@ def match():
     act = pose(); head = moves()['head']; rig.animation_data.action = None
     for p in rig.pose.bones: p.matrix_basis.identity()
     for n in ('Trousers', 'Body'): put(O[n], co(O[n]) + fit[n])
+    waist = upright.chest()
     side_copy('Coat', co(O['Coat']) + fit['Coat'], range(NV * NU + COLLAR, len(O['Coat'].data.vertices))); q = co(O['Coat_Sleeves']) + fit['Coat_Sleeves']; q[:, 0] += np.sign(co(O['Coat_Sleeves'])[:, 0]) * SLEEVE_OUT * np.clip((q[:, 2] - 1.0) / .2, 0, 1); side_copy('Coat_Sleeves', q)      # 코트와 같은 깊이면 움직일 때 코트가 소매의 흰 선을 덮는다
     for n in ('Trouser_Lines', 'Arm_Lines', 'Eye.L', 'Eye.R', 'Face_Lines', 'Hair_Bangs'): bpy.data.objects.remove(O[n])
     dress.toon('Skin', dress.COL['skin']); dress.toon('Navy_Shade', '#1C2542'); dress.toon('Coral_Shade', '#863B42'); sash_side()
@@ -189,16 +176,14 @@ def match():
         hs = {g.index for g in o.vertex_groups if g.name in ('head', 'neck') or g.name.startswith('hair_')}
         if hs:
             k = [sum(g.weight for g in v.groups if g.group in hs) for v in o.data.vertices]
+            if o.name == 'Earring': continue
             for w in W: put(o, w(co(o), k))
     lit_jaw(cam, head); lids()
     for n in ('Hair_Front', 'Hair_Front_Line', 'Hair_Lines', 'Hair_Shine', 'Coat_Lines'): O[n]['view'] = 'face_front' if n in ('Hair_Front', 'Hair_Front_Line', 'Hair_Shine') else 'front'
     s = drape.Skin(FACE, FRONT, FRONT_FRAME, posed=False); sh = drape.Sheet('Face_Front')
-    for mat, _, (V, F) in L['Face_Front']: sh.add(s.drape([(x, y - 13 if y > 150 and 395 < x < 440 else y) for x, y in V], F, OFF[mat]), mat)      # 정면 그림은 고개를 숙여 코가 낮다
-    sh.W = [{'head': 1.}] * len(sh.A); sh.build('Clothes', 'face_front'); trousers_front(L)
+    for mat, _, (V, F) in L['Face_Front']: sh.add(s.drape([(2 * FRONT_FRAME[1] - x, y - 13 if y > 150 and 395 < x < 440 else y) for x, y in V], [f[::-1] for f in F], OFF[mat]), mat)      # 정면 그림은 고개를 숙여 코가 낮다
+    sh.W = [{'head': 1.}] * len(sh.A); sh.build('Clothes', 'face_front'); trousers_front(L); upright.face(); upright.chest_line(waist, drape); upright.face_side(L, drape, FACE, OFF); upright.curtain(L, drape); upright.throat()
     swing.use(rig, act); bpy.context.scene.frame_set(1); bpy.context.view_layer.update(); hair_over_coat()
-    s = drape.Skin(FACE, cam, FRAME); sh = drape.Sheet('Face_Side')
-    for mat, _, (V, F) in L['Face_Side']: sh.add(s.drape(V, F, OFF[mat]), mat)
-    sh.W = [{'head': 1.}] * len(sh.A); sh.build('Clothes', 'face_side')
     for name, names, keys, coll, vw in (('Ink_Trousers', ['Trousers'], ['Trousers'], 'Clothes', 'side'), ('Ink_Sash', ['Sash_Side'], ['Sash'], 'Clothes', 'side'), ('Ink_Coat', ['Coat_Side', 'Coat_Sleeves_Side'], ['Coat'], 'Coat', 'side'), ('Ink_Arms', ['Body'], ['Body', 'Fists'], 'Clothes', None)):
         s = drape.Skin(names, cam, FRAME); sh = drape.Sheet(name)
         for key in keys:
@@ -207,7 +192,7 @@ def match():
                 if key not in ('Coat', 'Sash') and g[0] and not kind.endswith('1'): sh.add(s.mirror(*g, off), mat)      # 반대쪽 팔다리에도 같은 그림을 둔다
         q = sh.build(coll, vw)
         if name == 'Ink_Arms': q.modifiers['Rig'].use_deform_preserve_volume = False      # 몸과 같은 방식으로 굽힌다
-    curtain(cam, L); bpy.data.materials['Navy'].node_tree.nodes['Group'].inputs[0].default_value = -.75      # 바지의 그늘은 이제 그려 넣은 것만 쓴다
+    bpy.data.materials['Navy'].node_tree.nodes['Group'].inputs[0].default_value = -.75      # 바지의 그늘은 이제 그려 넣은 것만 쓴다
     rig.animation_data.action = None; bpy.data.actions.remove(act)
     for p in rig.pose.bones: p.matrix_basis.identity()
     drape.show('front'); print('matched', len(bpy.data.objects))
