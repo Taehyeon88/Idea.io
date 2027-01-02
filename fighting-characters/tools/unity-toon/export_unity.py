@@ -2,6 +2,7 @@
 
 model:  blender -b --factory-startup <이름>.blend -P export_unity.py -- model <Assets/Characters/이름>
 clip:   blender -b --factory-startup <이름>-idle-model.blend -P export_unity.py -- clip <Assets/Characters/이름>
+        a clip with a punching bag (fight-anim/bag.py) also leaves bag/<이름>.fbx, the bag with its own motion, and bag/<이름>.json, when and where it is hit
 
 vertex colour  R = light bias (.5 normal, 1 always lit, 0 always shaded), G = outline width / 8 mm, B = 1 on drawn lines
 an optional 'shade_bias' point attribute moves the shadow edge of any part (-1.9 .. 1.9, larger = lighter)
@@ -27,7 +28,21 @@ if mode == 'clip':
         if o.type == 'MESH': o.hide_viewport = True
     pick(rig); f = out / f'{name.removesuffix("-model")}.fbx'
     bpy.ops.export_scene.fbx(filepath=str(f), **{**FBX, 'object_types': {'ARMATURE'}}, bake_anim=True, bake_anim_use_all_actions=False, bake_anim_use_nla_strips=False, bake_anim_force_startend_keying=True, bake_anim_simplify_factor=0)
-    print('CLIP', f.name, end, 'frames', sc.render.fps, 'fps'); sys.exit()
+    print('CLIP', f.name, end, 'frames', sc.render.fps, 'fps')
+    if 'Sack_Rig' in bpy.data.objects:
+        (out / 'bag').mkdir(exist_ok=True); last = int(round(max(bpy.data.objects[n].animation_data.action.frame_range[1] for n in ('Sack_Rig', 'Opponent_Rig')))); sc.frame_end = last; bag = [bpy.data.objects[n] for n in ('Sack_Rig', 'Opponent_Rig', 'Sack', 'Sack_Straps', 'Bag_Legs')]
+        for o in bag[2:]:      # no outline, as in the browser
+            me = o.data
+            for c in list(me.color_attributes): me.color_attributes.remove(c)
+            c = me.color_attributes.new('Ink', 'FLOAT_COLOR', 'CORNER'); c.data.foreach_set('color', np.tile(np.array([.5, 0, 0, 1], np.float32), len(me.loops))); me.color_attributes.active_color = c
+        pick(*bag); f = out / 'bag' / f.name
+        bpy.ops.export_scene.fbx(filepath=str(f), **{**FBX, 'object_types': {'ARMATURE', 'MESH'}}, bake_anim=True, bake_anim_use_all_actions=False, bake_anim_use_nla_strips=False, bake_anim_force_startend_keying=True, bake_anim_simplify_factor=0, path_mode='STRIP')
+        far = 0.; S = bpy.data.objects['Sack_Rig']; fps = sc.render.fps
+        for i in range(1, last + 1, 3): sc.frame_set(i); far = max(far, *(-(S.matrix_world @ S.pose.bones[b].head).y for b in ('sack_0', 'sack_7')))
+        unity = lambda p: dict(x=round(-p[0], 4), y=round(p[2], 4), z=round(-p[1], 4))
+        blows = [dict(name=b['name'], time=(b['frame'] - 1) / fps, first=(b['first'] - 1) / fps, level=b['level'], stop=b['stop'], slow=b['slow'], land=[(x - 1) / fps for x in b.get('land', [])], path=[unity(p) for p in b['path']]) for b in json.loads(sc['blows'])]
+        f.with_suffix('.json').write_text(json.dumps(dict(far=round(far, 3), blows=blows), indent=1), encoding='utf-8'); print('BAG', f.name, last, 'frames, far', round(far, 2), [(b['name'], round(b['time'], 3), b['level']) for b in blows])
+    sys.exit()
 
 # ---------------------------------------------------------------- poses, before the controls go
 look = json.loads((out / 'look.json').read_text(encoding='utf-8')); hx = lambda c: '#' + ''.join('%02X' % round(255 * (12.92 * x if x <= .0031308 else 1.055 * x ** (1 / 2.4) - .055)) for x in c[:3])

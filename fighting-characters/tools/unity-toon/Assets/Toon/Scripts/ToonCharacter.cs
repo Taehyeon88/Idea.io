@@ -18,6 +18,7 @@ public class ToonCharacter : MonoBehaviour
     [Header("보는 방향에 따라 바꾸는 부품")]
     [Tooltip("side 싸우는 동작, front 서 있는 자세, face_side / face_front 카메라 방향, profile 정확히 옆")] public List<Part> views = new();
     [Tooltip("정면용 옷을 쓰는 동작. 나머지는 측면용 옷을 쓴다")] public List<string> frontClips = new();
+    [Tooltip("타격 연출. 없으면 동작만 재생한다")] public ToonImpact impact;
     public Transform head; public Vector3 headForward = Vector3.forward;
     static readonly int Light = Shader.PropertyToID("_CharLight");
     MaterialPropertyBlock block; Renderer[] parts; PlayableGraph graph; AnimationClipPlayable playing;
@@ -56,11 +57,22 @@ public class ToonCharacter : MonoBehaviour
         }
     }
 
+    /// <summary>한 번 재생하는 길이. 샌드백이 쓰러질 때까지다</summary>
+    public float Length => impact ? impact.Length(clips[clip]) : clips[clip].length;
+    float Wrap(float t) { float n = Length; return n > 0 ? Mathf.Repeat(t, n) : 0; }
+    /// <summary>지금 동작의 몇 초째인지</summary>
+    public float Wrapped => clip >= 0 && clip < clips.Count && clips[clip] ? Wrap(time) : 0;
+    /// <summary>끊어 보여 줄 때 실제로 보이는 그림의 때. 타격이 닿으면 거기서부터 다시 센다</summary>
+    public float Stepped(float t)
+    {
+        if (drawingsPerSecond <= 0) return t;
+        float b = impact ? impact.Beat(clips[clip], t) : 0; return b + Mathf.Floor((t - b) * drawingsPerSecond + 1e-3f) / drawingsPerSecond;
+    }
+
     public void Pose(float t)
     {
         if (clip < 0 || clip >= clips.Count || !clips[clip]) return;
-        var c = clips[clip]; t = c.length > 0 ? Mathf.Repeat(t, c.length) : 0;
-        if (drawingsPerSecond > 0) t = Mathf.Floor(t * drawingsPerSecond + 1e-3f) / drawingsPerSecond;
+        var c = clips[clip]; t = Mathf.Min(Stepped(Wrap(t)), c.length);
         if (!Application.isPlaying) { c.SampleAnimation(gameObject, t); return; }
         if (!graph.IsValid() || playing.GetAnimationClip() != c)      // 실행 중에는 Animator를 거쳐야 한다. 시간은 직접 넣어 끊어 재생한다
         {

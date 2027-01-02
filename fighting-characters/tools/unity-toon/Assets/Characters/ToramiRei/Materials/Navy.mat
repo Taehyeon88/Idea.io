@@ -37,9 +37,11 @@ Material:
     - _InkBack: 0.002
     - _InkScale: 1
     - _InkVary: 0.35
+    - _Stencil: 1
     - _Threshold: -0.9
     m_Colors:
     - _CharLight: {r: 0.420758, g: 0.6611912, b: 0.621119, a: 0}
+    - _Flat: {r: 0, g: 0, b: 0, a: 0}
     - _InkColor: {r: 0, g: 0, b: 0, a: 1}
     - _LightColor: {r: 0.21176471, g: 0.22745098, b: 0.40392157, a: 1}
     - _ShadeColor: {r: 0.10980392, g: 0.14509805, b: 0.25882354, a: 1}

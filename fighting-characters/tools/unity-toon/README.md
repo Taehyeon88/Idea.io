@@ -11,6 +11,7 @@
 1. Unity Hub에서 `Add project from disk`로 이 폴더(`tools/unity-toon`)를 연다.
 2. `Assets/Scenes/ToonTest`를 열고 재생 버튼을 누른다.
 3. 왼쪽 버튼으로 동작과 1초에 보여 줄 그림 수를 고른다. 왼쪽 끌기는 회전, 오른쪽 끌기는 높이, 휠은 거리다.
+4. 공격을 고르면 샌드백이 나온다. `타격 연출`, `소리`, `샌드백`을 따로 끌 수 있다.
 
 ## 무엇이 그림처럼 보이게 하나
 
@@ -20,9 +21,20 @@
 | 외곽선을 마지막에 그리기 (URP 렌더러 기능) | `Assets/Toon/Scripts/InkFeature.cs` |
 | 캐릭터 전용 빛, 끊어 재생, 보는 방향에 맞는 부품 고르기 | `Assets/Toon/Scripts/ToonCharacter.cs` |
 | 외곽선이 모서리에서 갈라지지 않게 하기 | `Assets/Toon/Editor/CharacterImporter.cs` |
+| 샌드백, 먹 조각, 번쩍임, 카메라, 타격음 | `Assets/Toon/Scripts/ToonImpact.cs`, `Assets/Toon/Shaders/Impact.shader` |
 | 재질과 장면 만들기 (메뉴 `Toon`) | `Assets/Toon/Editor/ToonSetup.cs` |
 
 외곽선은 URP 렌더러에 `InkFeature`가 있어야 나온다. 다른 프로젝트로 옮길 때는 `Assets/Toon`과 캐릭터 폴더를 복사하고 쓰는 렌더러에 이 기능을 추가한다. 톤 매핑을 켜면 팔레트 색이 달라진다.
+
+## 타격 연출과 소리
+
+세기의 기준은 [동작 안내](../../characters/토라미-레이/animation/README.md)의 "타격 연출의 기준"이다. 수치는 `ToonImpact.cs`의 `grades`에 있고 3D 돌려보기(`viewer.html`)와 같다. 한쪽을 고치면 다른 쪽도 고친다. 시험 장면의 `Impact`에도 값이 저장되므로 고친 뒤 메뉴로 장면을 다시 만든다.
+
+- 때와 자리는 `bag/<동작>.json`에서 온다. Blender에서 내보낼 때 함께 만들어지므로 직접 고치지 않는다.
+- 소리는 `audio/<이름>_<숫자>.wav`다. 같은 이름이 여러 개면 돌려 쓴다. 소리가 나오기까지 걸리는 시간만큼 0.02초 먼저 낸다.
+- 카메라는 자리를 옮기지 않고 투영 행렬로 화면을 잘라 다가가고 흔든다. 다른 카메라 코드와 함께 써도 자리가 어긋나지 않는다.
+- 몸은 1초에 12장으로 끊어도 연출은 60장으로 움직인다. 닿은 다음 프레임에서 그림을 다시 세어 타격 그림이 늦지 않게 한다.
+- 오디오 내장 모듈(`com.unity.modules.audio`)이 켜져 있어야 한다.
 
 ## 색, 선, 그늘 고치기
 
@@ -37,6 +49,7 @@
 | `linings` | 코트 안감 그늘의 높이와 기울기 | 같음 |
 | `inside_only` | 안쪽에서만 그릴 안감(`부품/재질`). 양면으로 그리면 코트가 크게 휘날릴 때 겉감 밖으로 비친다. 코트의 겉감도 여기에 적는다. 밑단이 접힐 때 안감 위로 검게 비치는 것을 줄인다 | 메뉴 `Toon > 재질과 시험 장면 다시 만들기` |
 | `front_clips` | 정면용 옷을 쓰는 동작. 나머지는 측면용 옷을 쓴다. `drape.py`와 `viewer.html`의 목록도 함께 고친다. | 위 메뉴 |
+| `bag` | 샌드백 재질의 색 | 같음 |
 | `mirror` | `true`면 캐릭터를 좌우로 뒤집어 세운다. 왼쪽 옆모습에 맞춘 모델이 화면 오른쪽을 보게 할 때 쓴다 | 같음 |
 
 캐릭터 폴더가 여럿이면 마지막 폴더의 캐릭터만 켜진다. 다른 캐릭터는 장면에서 켜거나, 그림을 뽑을 때 `-char 폴더이름`으로 고른다.
@@ -51,6 +64,8 @@
 blender -b --factory-startup ../../characters/토라미-레이/model/torami-rei.blend -P export_unity.py -- model Assets/Characters/ToramiRei
 blender -b --factory-startup ../../characters/토라미-레이/animation/torami-rei-idle-model.blend -P export_unity.py -- clip Assets/Characters/ToramiRei
 ```
+
+샌드백이 있는 공격은 `bag/`에 샌드백의 FBX와 타격 시각(`.json`)도 저장한다. 그다음 메뉴로 장면을 다시 만든다.
 
 버텍스 컬러에 그림 정보를 담는다. R은 빛 치우침(0.5 보통, 1 항상 밝음, 0 항상 그늘), G는 선 굵기(1 = 8mm), B는 그려 넣은 선이다. 부품에 `shade_bias` 속성이 있으면 R에 더해, 그늘 경계를 원화에 맞추면서도 빛에 반응하게 한다.
 
@@ -70,7 +85,7 @@ python compare.py Assets/Characters/ToramiRei 결과.png --build
 Unity -batchmode -projectPath . -build -executeMethod ToonShots.Run -shots "front|Stance_Front|0|0|.92|1.96|800|900|0"
 ```
 
-값의 순서는 `ToonShots.cs` 위쪽에 있다. `Shots/`에 두 배 크기로 저장된다. `-build`는 재질과 장면을 먼저 다시 만든다.
+값의 순서는 `ToonShots.cs` 위쪽에 있다. `Shots/`에 두 배 크기로 저장된다. `-build`는 재질과 장면을 먼저 다시 만든다. `-plain`은 샌드백과 타격 연출을 끈다.
 
 ## 조심할 것
 
