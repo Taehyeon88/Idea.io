@@ -13,6 +13,8 @@ WIND = {'coat': 6.5, 'sleeve': 6.5, 'hair': 12.5, 'hair_B': 14., 'sash': 5.}
 CURVE = (.42, .92, 1.12, 1.22)
 # while she speeds up or brakes: share of the lean a loosely hanging cloth would take. back at the start, forward when she stops
 PULL = {'coat': .32, 'sleeve': .32, 'hair': .30, 'sash': .6}
+# stand: the coat was drawn in the fighting stance, where the calves hold its end out behind her. degrees the last part of each chain is laid back when she stands upright, or the hem rolls in under it
+DROP = {'coat_R': 28, 'coat_B': 24}
 # in the air: degrees the hanging shape is lifted per metre per second she falls, and the most it is ever lifted
 LIFT = {'coat': (7., 70), 'sleeve': (7., 70), 'hair': (11., 85), 'sash': (8., 70)}
 CAPS = [('thigh', 'shin', .118), ('shin', 'foot', .118), ('hips', 'spine', .150), ('spine', 'upper_chest', .125)]
@@ -25,9 +27,9 @@ def chains(rig):
 
 
 class Sim:
-    def __init__(s, rig, speed=0., tied=False, low=.13):
-        """speed: metres per second she travels while the clip runs on the spot. above 0 the cloth streams back and makes room for swinging arms. tied: the empty sleeves never part from the coat. low: how near the floor the end of the coat's bones may come. the hem hangs up to 18 cm below it"""
-        s.rig = rig; s.speed = speed; s.breeze = 0.; s.tied = tied; s.low = low; s.gain = 0.; s.vary = False; s.still = {}; s.phase = s.fall = s.air = 0.; s.lay = False; s.C = chains(rig); s.B = rig.data.bones; s.p = {}; s.old = {}; s.last = {}
+    def __init__(s, rig, speed=0., tied=False, low=.13, stand=False):
+        """speed: metres per second she travels while the clip runs on the spot. above 0 the cloth streams back and makes room for swinging arms. tied: the empty sleeves never part from the coat. low: how near the floor the end of the coat's bones may come. the hem hangs up to 18 cm below it. stand: see DROP"""
+        s.rig = rig; s.speed = speed; s.breeze = 0.; s.tied = tied; s.low = low; s.stand = stand; s.gain = 0.; s.vary = False; s.still = {}; s.phase = s.fall = s.air = 0.; s.lay = False; s.C = chains(rig); s.B = rig.data.bones; s.p = {}; s.old = {}; s.last = {}
         s.rest = {k: [s.B[n].head_local.copy() for n in v] + [s.B[v[-1]].tail_local.copy()] for k, v in s.C.items()}; s.caps = []
         for a, b, r in CAPS:
             for sd in (('.L', '.R') if a in ('thigh', 'shin') else ('',)): s.caps.append((a + sd, b + sd, r))
@@ -41,7 +43,9 @@ class Sim:
         par = s.B[s.C[k][0]].parent.name; M = s.rig.pose.bones[par].matrix @ s.B[par].matrix_local.inverted(); q = M.to_quaternion(); f = STYLE[k.split('_')[0]][2]
         t = 2 * math.atan2(q.z, q.w); yaw = Quaternion((0, 0, 1), t); q = yaw.slerp(q if yaw.dot(q) > 0 else -q, f); r = s.rest[k]
         if blown and (s.speed or s.breeze or s.fall or s.gain): q = Quaternion((1, 0, 0), math.radians(s.wind(k))) @ q
-        p0 = M @ r[0]; return [p0 + q @ (x - r[0]) for x in r]
+        p0 = M @ r[0]; out = [p0 + q @ (x - r[0]) for x in r]
+        if s.stand and k in DROP: out[-1] = out[-2] + yaw @ Quaternion((1, 0, 0), math.radians(DROP[k])) @ yaw.inverted() @ (out[-1] - out[-2])
+        return out
 
     def wave(s, t, full):
         """the streaming hair bends little at the nape and more towards the tips. a ripple runs down it, one per step"""
@@ -258,14 +262,14 @@ def settle(rig, act, frame=1):
     for n, q in s.quats().items(): p = rig.pose.bones[n]; p.rotation_mode = 'QUATERNION'; p.rotation_quaternion = q; p.keyframe_insert('rotation_quaternion', frame=frame)
 
 
-def bake(rig, act, first, last, loop=False, every=2, home=0, speed=0., stride=0., before=None, after=None, tied=False, hold=(), breeze=0., low=.13):
+def bake(rig, act, first, last, loop=False, every=2, home=0, speed=0., stride=0., before=None, after=None, tied=False, hold=(), breeze=0., low=.13, stand=False):
     """every: key spacing in frames. loop: run the clip a few times and keep the last round, so the seam closes. last shows the first pose again.
     hold: frames in which the game stands still for a hit. the cloth stands still with the body
     breeze: metres per second of a walk on the spot, or a list with one value per frame. only the coat and the sash trail, the hair stays on her back
-    speed: metres per second of a run on the spot. a list when it changes, one value per frame. stride: metres in one round of the run. tied, low: see Sim
+    speed: metres per second of a run on the spot. a list when it changes, one value per frame. stride: metres in one round of the run. tied, low, stand: see Sim
     before, after: the looping clips she comes from and goes into, (action, first, last, speed). the cloth arrives moving as in the first and leaves as in the second
     home: over the last frames ease the cloth into its first shape, so a clip that returns to its start hands over without a pop"""
-    sc = bpy.context.scene; use(rig, act); names = [n for v in chains(rig).values() for n in v]; wipe(act, names); V = list(speed) if hasattr(speed, '__len__') else None; s = Sim(rig, V[0] if V else speed, tied, low); s.lay = True; K = {}; B = list(breeze) if hasattr(breeze, '__len__') else None; s.breeze = B[0] if B else breeze; fall = falls(rig, first, last, loop) if not speed else {}
+    sc = bpy.context.scene; use(rig, act); names = [n for v in chains(rig).values() for n in v]; wipe(act, names); V = list(speed) if hasattr(speed, '__len__') else None; s = Sim(rig, V[0] if V else speed, tied, low, stand); s.lay = True; K = {}; B = list(breeze) if hasattr(breeze, '__len__') else None; s.breeze = B[0] if B else breeze; fall = falls(rig, first, last, loop) if not speed else {}
     if V: gain = np.gradient(V) * sc.render.fps; gone = np.concatenate([[0], np.cumsum((np.array(V[1:]) + V[:-1]) / 2)]) / sc.render.fps; gone -= gone[-1] if V[-1] > V[0] else 0      # the ripple in the hair counts from where the run is joined
     if before:
         b, f0, f1, s.speed = before; use(rig, b); sc.frame_set(f0); bpy.context.view_layer.update(); s.step(240)
