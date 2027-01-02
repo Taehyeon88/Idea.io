@@ -13,6 +13,7 @@ public static class ToonSetup
     [Serializable] class Mat { public string name, light, shade; public float threshold; }
     [Serializable] class Toon { public Vector3 sun; public string body; public Mat[] materials; public ToonCharacter.Part[] views; }
     [Serializable] class Look { public Mat[] materials; public Mat[] bag; public string[] front_clips, inside_only; public bool mirror; }
+    [Serializable] class Marks { public float high; public float[] gone; public bool loop; public ToonImpact.Spot[] spots; }
     [Serializable] class Hits { public float far; public ToonImpact.Blow[] blows; }
     const string Settings = "Assets/Toon/Settings", Root = "Assets/Characters", ScenePath = "Assets/Scenes/ToonTest.unity";
 
@@ -80,6 +81,10 @@ public static class ToonSetup
             var b = (GameObject)PrefabUtility.InstantiatePrefab(AssetDatabase.LoadAssetAtPath<GameObject>(f), o.transform); var h = JsonUtility.FromJson<Hits>(File.ReadAllText(Path.ChangeExtension(f, ".json"))); var a = b.GetComponent<Animator>(); if (!a) a = b.AddComponent<Animator>(); a.cullingMode = AnimatorCullingMode.AlwaysAnimate;
             foreach (var r in b.GetComponentsInChildren<Renderer>(true)) { r.sharedMaterials = r.sharedMaterials.Select(m => m && mats.TryGetValue(m.name, out var n) ? n : m).ToArray(); r.shadowCastingMode = ShadowCastingMode.Off; r.receiveShadows = false; }
             t.acts.Add(new ToonImpact.Act { clip = b.name, bag = b, motion = AssetDatabase.LoadAllAssetsAtPath(f).OfType<AnimationClip>().First(x => !x.name.StartsWith("__")), far = h.far, blows = h.blows }); b.SetActive(false);
+        }
+        if (Directory.Exists(dir + "/marks")) foreach (var f in Directory.GetFiles(dir + "/marks", "*.json"))
+        {
+            var k = JsonUtility.FromJson<Marks>(File.ReadAllText(f)); string n = Path.GetFileNameWithoutExtension(f); var a = t.Find(n); if (a == null) t.acts.Add(a = new ToonImpact.Act { clip = n }); a.spots = k.spots; a.gone = k.gone; a.loop = k.loop; a.high = k.high;
         }
         foreach (var (name, comp) in new[] { ("Ink_Under", CompareFunction.NotEqual), ("Ink_Over", CompareFunction.Always) })
         {

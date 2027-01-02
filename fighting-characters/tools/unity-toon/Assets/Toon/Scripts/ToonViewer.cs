@@ -8,8 +8,8 @@ public class ToonViewer : MonoBehaviour
 
     public void Place()
     {
-        var cam = GetComponent<Camera>(); float ahead = 0, back = 1; if (target && target.impact) { float span = 2 * 6.6f * Mathf.Tan(cam.fieldOfView * Mathf.Deg2Rad / 2); var r = target.impact.Room(cam.aspect, span); ahead = r.ahead; back = r.span / span; }      // 샌드백이 날아가면 물러나 함께 담는다
-        var c = (target ? target.transform.position + target.transform.forward * ahead : Vector3.zero) + Vector3.up * height; var q = Quaternion.Euler(pitch, yaw + 180, 0);
+        var cam = GetComponent<Camera>(); float ahead = 0, up = 0, back = 1; if (target && target.impact) { float span = 2 * 6.6f * Mathf.Tan(cam.fieldOfView * Mathf.Deg2Rad / 2); var r = target.impact.Room(cam.aspect, span); ahead = r.ahead; up = r.up; back = r.span / span; }      // 샌드백이 날아가거나 높이 뛰면 물러나 함께 담는다
+        var c = (target ? target.transform.position + target.transform.forward * ahead : Vector3.zero) + Vector3.up * (height + up); var q = Quaternion.Euler(pitch, yaw + 180, 0);
         transform.SetPositionAndRotation(c - q * Vector3.forward * distance * back, q);
     }
 

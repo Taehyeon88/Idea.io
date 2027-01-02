@@ -8,11 +8,12 @@ stand: for clips in which she stands upright with her arms down. the end of the 
 a clip that ends in the stance but starts elsewhere names the clip that follows in act['to'] alone
 a clip between two others names them in act['from'] and act['to']: their finished files must lie in the same folder
 run it again after editing body keys"""
-import bpy, sys
+import bpy, json, sys
 from pathlib import Path
 sys.dont_write_bytecode = True; sys.path[:0] = [str(Path(__file__).resolve().parents[2] / '.claude/skills/character-3d-model/scripts'), str(Path(__file__).resolve().parent)]
 import joints, stance, swing
 sc = bpy.context.scene; rig = bpy.data.objects['Rig']; opp = bpy.data.objects['Opponent_Rig']; act = rig.animation_data.action
+if 'win' in act: act['win'] = json.dumps({k: v for k, v in json.loads(act['win']).items() if k not in ('calm', 'turn')})      # finish_win.py has to run again after this
 KEEP = ('Body', 'Eye.L', 'Eye.R', 'Face_Lines', 'Face_Lids', 'Hair_Cap', 'Hair_Locks')
 for o in list(opp.children):
     if o.name.removeprefix('Opponent_') not in KEEP: bpy.data.objects.remove(o); continue

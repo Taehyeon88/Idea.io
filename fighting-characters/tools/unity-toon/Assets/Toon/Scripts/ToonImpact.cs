@@ -5,13 +5,14 @@ using UnityEngine;
 using UnityEngine.Animations;
 using UnityEngine.Playables;
 
-/// <summary>타격 연출: 샌드백, 먹 조각, 번쩍임, 카메라, 소리. 세기는 등급(1 약하게, 2 강하게, 3 마무리)을 따른다.
+/// <summary>타격 연출: 샌드백, 먹 조각, 번쩍임, 카메라, 소리. 세기는 등급(1 약하게, 2 강하게, 3 마무리)을 따른다. 방어와 발밑의 먼지는 marks/이름.json에서 온다(animation/marks.json).
 /// 때와 자리는 bag/이름.json에서 온다(Blender의 bag.py가 남긴 값). 브라우저 보기(viewer.html)와 같은 수치를 쓴다</summary>
 [ExecuteAlways, DefaultExecutionOrder(100)]
 public class ToonImpact : MonoBehaviour
 {
     [Serializable] public class Blow { public string name; public float time, first; public int level, stop, slow; public float[] land; public Vector3[] path; }
-    [Serializable] public class Act { public string clip; public GameObject bag; public AnimationClip motion; [Tooltip("샌드백이 가장 멀리 간 거리(m)")] public float far; public Blow[] blows; }
+    [Serializable] public class Act { public string clip; public GameObject bag; public AnimationClip motion; [Tooltip("샌드백이 가장 멀리 간 거리(m)")] public float far; [Tooltip("뛰어오르는 높이(m)")] public float high; public Blow[] blows = Array.Empty<Blow>(); [Tooltip("먼지, 막기, 움직이는 소리")] public Spot[] spots = Array.Empty<Spot>(); [Tooltip("프레임마다 나아간 거리(m). 먼지가 그만큼 뒤로 흘러간다")] public float[] gone = Array.Empty<float>(); public bool loop; }
+    [Serializable] public class Spot { public string kind, sound; public float time, size, shake, volume; public int stop, seed; public bool back; public Vector3 at; }
     [Serializable] public class Sound { public string name; public AudioClip[] takes; }
     [Serializable] public class Grade { public float ink, life, shake, zoom; public string hit; public float hitVolume, airVolume; }
 
@@ -40,12 +41,12 @@ public class ToonImpact : MonoBehaviour
     public float Length(AnimationClip c) { var a = Find(c.name); return a != null && a.motion ? Mathf.Max(c.length, a.motion.length) : c.length; }
 
     /// <summary>그림을 끊어 보여 줄 때 다시 세기 시작하는 때. 닿은 다음 프레임부터 세지 않으면 타격 그림이 연출보다 늦거나 빠지기도 한다</summary>
-    public float Beat(AnimationClip c, float t) { float b = 0; var a = Find(c.name); if (a != null) foreach (var x in a.blows) { float k = x.time + 1 / Fps; if (t >= k - 1e-4f) b = k; } return b; }
+    public float Beat(AnimationClip c, float t) { float b = 0; var a = Find(c.name); if (a != null) foreach (float h in a.blows.Select(x => x.time).Concat(a.spots.Where(x => x.shake > 0).Select(x => x.time))) { float k = h + 1 / Fps; if (t >= k - 1e-4f) b = Mathf.Max(b, k); } return b; }
 
-    /// <summary>화면의 가운데를 앞으로 얼마나 옮기고 세로로 몇 미터를 담을지</summary>
-    public (float ahead, float span) Room(float aspect, float span)
+    /// <summary>화면의 가운데를 앞으로 얼마나 옮기고 위로 얼마나 옮기고, 세로로 몇 미터를 담을지</summary>
+    public (float ahead, float up, float span) Room(float aspect, float span)
     {
-        var a = Now; return a == null || !bag ? (0, span) : ((a.far - .35f) / 2, Mathf.Max(span, (a.far + 1.35f) / aspect));
+        var a = Now; float h = a?.high ?? 0; span += h; return a == null || !a.bag || !bag ? (0, h / 2, span) : ((a.far - .35f) / 2, h / 2, Mathf.Max(span, (a.far + 1.35f) / aspect));
     }
 
     void OnEnable() { hers = null; wasClip = null; }
@@ -69,11 +70,10 @@ public class ToonImpact : MonoBehaviour
     {
         Calm(); var a = Now;
         foreach (var x in acts) if (x.bag && x.bag.activeSelf != (bag && x == a)) x.bag.SetActive(bag && x == a);
-        if (a == null || !bag) { Clear(under); Clear(over); return; }
-        PoseBag(a, target.Stepped(t)); if (!effects) { Clear(under); Clear(over); return; }
+        if (a != null && bag) PoseBag(a, target.Stepped(t)); if (a == null || !effects) { Clear(under); Clear(over); return; }
 
         var X = transform.InverseTransformVector(cam.transform.right).normalized; var Y = transform.InverseTransformVector(cam.transform.up).normalized; var low = new Sheet(X, Y); var high = new Sheet(X, Y); int f = Mathf.RoundToInt(t * Fps);
-        for (int i = 0; i < a.blows.Length; i++)
+        for (int i = 0; bag && i < a.blows.Length; i++)
         {
             var b = a.blows[i]; var g = grades[b.level - 1]; int h = Mathf.RoundToInt(b.time * Fps), f0 = Mathf.RoundToInt(b.first * Fps), age = f - h, free = b.stop + 1; bool big = b.level == 3; var s = big ? high : low; var c = b.path[Mathf.Min(h + 1 - f0, b.path.Length - 1)];
             if (age >= -4 && age <= 0) s.Trail(b.path.Skip(Mathf.Max(0, f - 3 - f0)).Take(f - f0 + 1 - Mathf.Max(0, f - 3 - f0)).ToList(), 10 * g.ink * Px, coral.linear);      // 닿기 직전에 가장 굵다
@@ -81,17 +81,26 @@ public class ToonImpact : MonoBehaviour
             if (age < g.life) s.Burst(c + Vector3.forward * (big ? .07f : .015f), g.ink, age - 1, g.life, (uint)(b.level * 31 + i), coral.linear, ink.linear, paper.linear);
             if (big && age <= 3) { sky = cam.backgroundColor; skySaved = true; moved = cam; cam.backgroundColor = coral; Paint(Hers(), ink, 1); Paint(a.bag.GetComponentsInChildren<Renderer>(), paper, 1); }
             else if (!big && age == 1) Paint(a.bag.GetComponentsInChildren<Renderer>(), paper, .8f);
-            if (g.shake > 0) Move(cam, transform.TransformPoint(c), g, age, b.stop + 8, age - free);
+            if (g.shake > 0) Move(cam, transform.TransformPoint(c), g.shake, g.zoom, age, b.stop + 8, age - free);
+        }
+        foreach (var m in a.spots)      // 맞히지 않는 동작. 산호색은 쓰지 않는다
+        {
+            int f0 = Mathf.RoundToInt(m.time * Fps), age = f - f0; float ran = Gone(a, f) - Gone(a, f0); if (age < 0 && a.loop) { int n = Mathf.RoundToInt(target.Length * Fps); age += n; ran += Gone(a, n); }      // 한 바퀴 앞의 먼지가 이어진다
+            if (age < 1 || m.size <= 0) continue;
+            if (m.kind == "dust") low.Dust(m.at + Vector3.back * ran, m.back, m.size, age - 1, (uint)m.seed, ink.linear, paper.linear); else if (m.kind == "block") high.Block(m.at, m.size, age - 1, (uint)m.seed, ink.linear, paper.linear);
+            if (m.shake > 0 && age < m.stop + 8) Move(cam, transform.TransformPoint(m.at), m.shake, 0, age, m.stop + 8, age - m.stop - 1);
         }
         low.Write(under, transform); high.Write(over, transform);
     }
 
+    static float Gone(Act a, int f) => a.gone.Length == 0 ? 0 : a.gone[Mathf.Clamp(f, 0, a.gone.Length - 1)];
+
     /// <summary>화면을 잘라 내는 방식으로 다가가고 흔든다. 카메라의 자리는 그대로라 어느 시점에서 봐도 같다</summary>
-    void Move(Camera cam, Vector3 at, Grade g, int age, int n, int post)
+    void Move(Camera cam, Vector3 at, float shake, float zoom, int age, int n, int post)
     {
         float d = Vector3.Dot(at - cam.transform.position, cam.transform.forward), span = cam.orthographic ? cam.orthographicSize * 2 : 2 * d * Mathf.Tan(cam.fieldOfView * Mathf.Deg2Rad / 2); if (span < 1.2f) return;      // 얼굴을 가까이 볼 때는 흔들지 않는다
-        float fade = Mathf.Pow(Mathf.Max(0, 1 - (float)age / n), 1.5f), k = fade * 2.15f / span / 540, near = g.zoom * Mathf.Clamp(span / 2.15f, 1, 2.2f) * Mathf.Min(1, age / 3f) * (post < 0 ? 1 : Mathf.Exp(-Mathf.Max(0, post - 8) / 9f)), z = (1 + near) * (1 + .028f * fade);
-        float dx = g.shake * k * (age / 2 % 2 == 1 ? -.6f : 1) / cam.aspect, dy = g.shake * .35f * k * (age / 3 % 2 == 1 ? 1 : -1); var v = cam.WorldToViewportPoint(at);      // 세로 1, 가로 1로 잰 화면
+        float fade = Mathf.Pow(Mathf.Max(0, 1 - (float)age / n), 1.5f), k = fade * 2.15f / span / 540, near = zoom * Mathf.Clamp(span / 2.15f, 1, 2.2f) * Mathf.Min(1, age / 3f) * (post < 0 ? 1 : Mathf.Exp(-Mathf.Max(0, post - 8) / 9f)), z = (1 + near) * (1 + .028f * fade);
+        float dx = shake * k * (age / 2 % 2 == 1 ? -.6f : 1) / cam.aspect, dy = shake * .35f * k * (age / 3 % 2 == 1 ? 1 : -1); var v = cam.WorldToViewportPoint(at);      // 세로 1, 가로 1로 잰 화면
         float x = (v.x * .8f + .1f) * (1 - 1 / z) - dx, y = ((1 - v.y) * .5f + .25f) * (1 - 1 / z) - dy; var m = Matrix4x4.identity; m.m00 = m.m11 = z; m.m03 = z - 1 - 2 * x * z; m.m13 = 1 - z + 2 * y * z;
         cam.projectionMatrix = m * cam.projectionMatrix; moved = cam;
     }
@@ -134,8 +143,7 @@ public class ToonImpact : MonoBehaviour
 
         public void Burst(Vector3 o, float s, int age, float life, uint seed, Color coral, Color ink, Color paper)
         {
-            uint n0 = seed * 7919 + 11; float R() { unchecked { n0 += 0x6D2B79F5; uint q = n0; q = (q ^ q >> 15) * (q | 1); q ^= q + (q ^ q >> 7) * (q | 61); return (q ^ q >> 14) / 4294967296f; } }
-            float U(float a, float b) => a + (b - a) * R(); Vector3 At(float x, float y) => o + (X * x + Y * y) * Px;
+            var U = Dice(seed * 7919 + 11); Vector3 At(float x, float y) => o + (X * x + Y * y) * Px;
             float grow = Mathf.Min(1, (age + 1) / 3f), fade = Mathf.Max(0, 1 - age / life); int n = (int)(7 + 6 * s); var cs = new[] { coral, ink, coral, paper };
             for (int i = 0; i < n; i++)
             {
@@ -147,6 +155,49 @@ public class ToonImpact : MonoBehaviour
             if (age >= 4) return;
             float z = s * (25 - 5 * age); var star = Enumerable.Range(0, 18).Select(i => { float a = i / 9f * Mathf.PI, t = z * (i % 2 == 1 ? 1 : .55f) * U(.8f, 1.2f); return new Vector2(Mathf.Cos(a) * t, Mathf.Sin(a) * t); }).ToArray();
             foreach (var (e, k) in new[] { (1.09f, ink), (1f, paper) }) for (int i = 0; i < 18; i++) { var p = star[i] * e; var q = star[(i + 1) % 18] * e; Tri(At(0, 0), At(p.x, p.y), At(q.x, q.y), k); }
+        }
+
+        static Func<float, float, float> Dice(uint n) => (a, b) => { unchecked { n += 0x6D2B79F5; uint q = n; q = (q ^ q >> 15) * (q | 1); q ^= q + (q ^ q >> 7) * (q | 61); return a + (b - a) * ((q ^ q >> 14) / 4294967296f); } };
+
+        /// <summary>p에서 얼마나 벗어나야 화면에서 수직인지</summary>
+        Vector3 Side(Vector3 d) { var s = new Vector2(-Vector3.Dot(d, Y), Vector3.Dot(d, X)).normalized; return X * s.x + Y * s.y; }
+
+        /// <summary>발이 땅을 쓸고 간 붓 획. 낮게 뻗다가 끝이 들린다</summary>
+        public void Dust(Vector3 o, bool back, float s, int age, uint seed, Color ink, Color paper)
+        {
+            float u = age / (8 + 9 * s); if (u >= 1) return;
+            var U = Dice(seed * 7919 + 5); int n = Mathf.RoundToInt(4 + 4 * s); float grow = 1 - Mathf.Exp(-(age + 1) / 3.2f);
+            for (int i = 0; i < n; i++)
+            {
+                float t = i / (n - 1f), a = U(-.5f, .5f) + (back ? Mathf.PI : 0), len = s * (.62f - .30f * t) * U(.8f, 1.2f) * grow, h = s * (.015f + .17f * t * t + U(0, .025f)) * grow, a0 = len * (.10f + .75f * u * u), w = s * U(.020f, .034f) * (1.15f - .35f * t) * Mathf.Pow(1 - u, .8f); if (w < .004f) continue;
+                var d = new Vector3(-Mathf.Sin(a), 0, Mathf.Cos(a)); var p = new Vector3[9]; var r = new float[9];
+                for (int k = 0; k < 9; k++) { float x = k / 8f, z = a0 + (len - a0) * x, y = z / len; p[k] = o + d * z + Vector3.up * (.012f + w * .6f + h * y * y); r[k] = w * Mathf.Pow(Mathf.Max(0, Mathf.Sin(Mathf.PI * Mathf.Pow(.04f + .96f * x, .62f))), .8f); }
+                Ribbon(p, r, .006f, ink); if (i % 3 != 1) Ribbon(p, r, 0, paper);
+            }
+        }
+
+        void Ribbon(Vector3[] p, float[] w, float edge, Color k)
+        {
+            Vector3 l0 = default, r0 = default;
+            for (int i = 0; i < p.Length; i++) { var o = Side(p[Mathf.Min(i + 1, p.Length - 1)] - p[Mathf.Max(i - 1, 0)]) * (w[i] + edge); Vector3 l = p[i] + o, r = p[i] - o; if (i > 0) { Tri(l0, r0, l, k); Tri(r0, r, l, k); } l0 = l; r0 = r; }
+        }
+
+        /// <summary>막은 자리. 뚫고 나가지 못한 힘이 팔을 따라 위아래로 갈라진다</summary>
+        public void Block(Vector3 o, float s, int age, uint seed, Color ink, Color paper)
+        {
+            float u = age / 11f; if (u >= 1) return;
+            var U = Dice(seed * 7919 + 3); float grow = Mathf.Min(1, (age + 1) / 3f); var list = new List<(Vector3 a, Vector3 b, float w, bool dark, float bend)>();
+            for (int i = 0; i < 10; i++)
+            {
+                float a = U(-.5f, .5f) + .28f, a0 = s * (.03f + .20f * u) * grow, len = s * U(.16f, .40f) * (.5f + .5f * grow), w = s * U(.014f, .030f) * (1 - u); var d = Y * ((i % 2 == 1 ? 1 : -1) * Mathf.Cos(a)) + Vector3.forward * Mathf.Sin(a);
+                if (w > .003f && len > a0) list.Add((o + d * a0, o + d * len, w, i % 3 == 0, U(-.3f, .3f)));
+            }
+            void Kite(Vector3 a, Vector3 b, float w, Color k, float bend) { var n = Side(b - a); Vector3 m = a + (b - a) * .35f, e = b + n * bend * w; Tri(a, m + n * w, e, k); Tri(a, e, m - n * w, k); }
+            foreach (var (a, b, w, _, e) in list) { var d = (b - a).normalized; Kite(a - d * .012f, b + d * .022f, w + .008f, ink, e); }
+            foreach (var (a, b, w, dark, e) in list) if (!dark) Kite(a, b, w, paper, e);
+            if (age >= 4) return;
+            float x = s * (.085f - .017f * age), y = s * (.17f - .030f * age); var star = Enumerable.Range(0, 14).Select(i => { float t = i / 7f * Mathf.PI, m = (i % 2 == 1 ? 1 : .55f) * U(.85f, 1.15f); return X * (Mathf.Cos(t) * x * m) + Y * (Mathf.Sin(t) * y * m); }).ToArray();
+            foreach (var (e, k) in new[] { (1.13f, ink), (1f, paper) }) for (int i = 0; i < 14; i++) Tri(o, o + star[i] * e, o + star[(i + 1) % 14] * e, k);
         }
 
         public void Trail(List<Vector3> p, float w, Color k)
@@ -181,6 +232,7 @@ public class ToonImpact : MonoBehaviour
             var g = grades[b.level - 1]; yield return (Mathf.Max(0, b.time - .13f), "swing", g.airVolume, true); yield return (b.time, g.hit, g.hitVolume, false);
             for (int i = 0; i < b.land.Length; i++) yield return (b.land[i], "fall", i == 0 ? .6f : .22f, false);
         }
+        foreach (var m in a.spots) if (!string.IsNullOrEmpty(m.sound)) yield return (m.time, m.sound, m.volume, true);
     }
 
     void Listen(float t)
