@@ -65,7 +65,7 @@ for w in words:
     begin = f; at = f + LEAD_IN; hits = []
     for i, k in enumerate(w):
         rows, hurt, t = clips[k]; hers.append((rows, at, MIX if busy(hers, at) else 0)); hit = at + t['hit'] - 1; hits.append(hit)
-        his.append((hurt, hit, HURT if busy(his, hit) else 0)); stops.append((hit + 1, t['stop'] if STOP else 0))
+        his.append((hurt, hit, HURT if busy(his, hit) else 0)); stops += timing.eased(hit, t['stop'], t['slow']) if STOP else []
         if i < len(w) - 1 and t['out'] is None: sys.exit(f'{k} is a finisher, nothing can follow it in {w}')
         at += (t['out'] if i < len(w) - 1 else t['end']) - 1
     f = max(at, his[-1][1] + len(his[-1][0])) + REST; marks.append((' > '.join(w), begin)); plan.append(dict(word=w, begin=begin, end=f - 1, hits=hits, starts=[p[1] for p in hers[-len(w):]]))
@@ -92,8 +92,8 @@ sc['combo_plan'] = json.dumps(plan)
 state, held = ['-'] * end, ['-'] * end
 for p in plan:
     for i, (k, a, h) in enumerate(zip(p['word'], p['starts'], p['hits'])):
-        t = clips[k][2]; stop = t['stop'] if STOP else 0; last = p['starts'][i + 1] if i + 1 < len(p['word']) else h + stop + t['end'] - t['hit']
-        for f in range(h, h + stop + t['stun']): held[f - 1] = 'H' if h + 1 < f <= h + 1 + stop else 'T'
+        t = clips[k][2]; stop, slow = (t['stop'], t['slow']) if STOP else (0, 0); last = p['starts'][i + 1] if i + 1 < len(p['word']) else h + stop + slow + t['end'] - t['hit']
+        for f in range(h, h + stop + slow + t['stun']): held[f - 1] = 'H' if h + 1 < f <= h + 1 + stop else 'T'
         for f in range(a + 1, last + 1): state[f - 1] = 'S' if f < h else 'H' if h + 1 < f <= h + 1 + stop else 'A' if f <= h + 2 + stop else 'R'
 still = [f for f, s in enumerate(state, 1) if s == 'H']
 if still: body['hold'] = still      # dress_clip.py stops the cloth here

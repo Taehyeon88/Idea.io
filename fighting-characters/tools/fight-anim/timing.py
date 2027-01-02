@@ -8,7 +8,9 @@ from pathlib import Path
 # all 32 characters: startup and total from the 10th to the 90th percentile, for specials the middle half. hitstop is added by the game and is not part of a move.
 # stun: how long the one who is hit can not act, without the stop
 GRADE = {'light': dict(startup=(4, 6), total=(13, 18), stop=9, stun=16), 'medium': dict(startup=(6, 10), total=(23, 31), stop=11, stun=23),
-         'heavy': dict(startup=(8, 14), total=(31, 41), stop=13, stun=26), 'special': dict(startup=(10, 20), total=(44, 60), stop=15, stun=26)}      # 61 in the game. no attack of ours is longer than a second
+         'heavy': dict(startup=(8, 14), total=(31, 41), stop=13, stun=26), 'special': dict(startup=(10, 20), total=(44, 60), stop=22, stun=26)}      # 61 in the game, and a hitstop of 15: ours holds longer because the user chose it so for the last blow (2027-01-02). no attack of ours is longer than a second
+SLOW = {'special': 10}      # after the hitstop this many frames are shown at half speed. only where nothing can follow
+LEVEL = {'light': 1, 'medium': 1, 'heavy': 2, 'special': 3}      # how big a blow is staged: the tremble and the recoil in bag.py, ink and camera in the viewer
 DOWN = 60        # the longest a finisher may keep him from acting
 
 # beats: {frame of the pose in skills.py: frame in the game}. hurt: the same for the one who is hit, whose first strong pose stands there at once.
@@ -16,7 +18,10 @@ DOWN = 60        # the longest a finisher may keep him from acting
 BEATS = {
     'A': dict(grade='medium', beats={1: 1, 7: 7, 25: 25}, out=2, hurt={1: 1, 5: 2, 7: 5, 18: 15, 30: 24}),
     'B': dict(grade='heavy', beats={1: 1, 5: 7, 9: 11, 13: 15, 20: 23, 27: 33}, out=10, hurt={1: 1, 6: 2, 8: 6, 16: 11, 28: 19, 44: 27}),
-    'C': dict(grade='special', beats={1: 1, 8: 5, 14: 9, 18: 12, 22: 16, 27: 21, 35: 28, 43: 35, 53: 45}, out=None, hurt={1: 1, 6: 2, 9: 5, 14: 10, 30: 24, 56: 46, 74: 61})}
+    'C': dict(grade='special', beats={1: 1, 8: 5, 14: 9, 18: 12, 22: 16, 27: 21, 35: 28, 43: 35, 53: 45}, out=None, hurt={1: 1, 6: 2, 9: 5, 14: 10, 30: 24, 56: 46, 74: 61}),
+    'D': dict(grade='special', beats={1: 1, 9: 7, 13: 10, 16: 13, 20: 16, 25: 20, 33: 27, 43: 36, 56: 49}, out=None, hurt={1: 1, 5: 2, 8: 5, 15: 11, 30: 24, 46: 38, 62: 51, 74: 61}),
+    'E': dict(grade='special', beats={1: 1, 8: 6, 13: 10, 17: 13, 20: 15, 24: 19, 29: 23, 37: 30, 44: 37, 52: 46, 60: 55}, out=None, hurt={1: 1, 6: 2, 8: 6, 16: 11, 28: 19, 44: 27}),
+    'F': dict(grade='heavy', beats={1: 1, 7: 6, 13: 11, 18: 15, 22: 18, 30: 25, 40: 34, 48: 42}, out=None, hurt={1: 1, 3: 2, 8: 5, 14: 10, 22: 17, 34: 28, 60: 50})}
 
 
 # clips that stand alone. made by their own build script and put on the clock by retime.py
@@ -57,7 +62,7 @@ def facts(k, hit):
     b = BEATS[k]; g = GRADE[b['grade']]; c = b['beats'].get(hit)
     if c is None: raise SystemExit(f'skill {k} touches on frame {hit} of its pose. that frame has to be one of its beats')
     if b['out'] is not None and b['out'] < 2: raise SystemExit(f'skill {k}: out is {b["out"]}, the next skill would begin inside the hitstop')
-    return dict(hit=c, end=max(b['beats'].values()), startup=c - 1, total=max(b['beats'].values()) - 1, stop=g['stop'], stun=max(b['hurt'].values()) - 1, out=None if b['out'] is None else c + b['out'])
+    return dict(hit=c, end=max(b['beats'].values()), startup=c - 1, total=max(b['beats'].values()) - 1, stop=g['stop'], slow=SLOW.get(b['grade'], 0) if b['out'] is None else 0, stun=max(b['hurt'].values()) - 1, out=None if b['out'] is None else c + b['out'])
 
 
 def judge(k, t):
@@ -78,6 +83,16 @@ def tremble(i, n, far):
     return far * (1 - (i - 1) / n) * (-1 if (i - 1) // 2 % 2 == 0 else .2)
 
 
+def eased(hit, stop, slow):
+    """the frames that are shown longer: (frame, pictures added after it). the hitstop first, then half speed"""
+    return [(hit + 1, stop)] + [(hit + 1 + i, 1) for i in range(1, slow + 1)] if stop else []
+
+
+def late(k, slow):
+    """k frames after the hitstop, on the finished timeline"""
+    return k + max(0, min(k, slow))
+
+
 def freeze(rows, stops, blend, shake=None):
     """the same frames as they are seen with the hitstop of the game: at each (frame, length) the picture almost stands still while the one who is hit trembles.
     almost: it creeps one frame further, a picture that stands completely still looks cheap"""
@@ -85,5 +100,5 @@ def freeze(rows, stops, blend, shake=None):
     for f in range(1, n + 1):
         seen.append(rows[f - 1])
         for i in range(1, stop.get(f, 0) + 1):
-            r = blend(rows[f - 1], rows[min(f, n - 1)], i / (stop[f] + 1)); seen.append(shake(r, i, stop[f]) if shake else r)
+            r = blend(rows[f - 1], rows[min(f, n - 1)], i / (stop[f] + 1)); seen.append(shake(r, i, stop[f]) if shake and stop[f] > 1 else r)      # a single picture more is only slow motion
     return seen
