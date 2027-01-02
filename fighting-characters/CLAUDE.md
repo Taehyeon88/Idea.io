@@ -21,6 +21,8 @@
 - `references/극진가라데-스타일/`: 토라미 레이의 타격, 발차기, 연계, 방어의 기준. 레이의 공격이나 방어 동작, 이펙트를 만들기 전에 이 폴더의 `README.md`를 읽는다.
 - `characters/<캐릭터명>/model/`: 3D 모델. `spec.json`(체형)과 `character.py`(머리, 의상)가 원본이고 나머지는 스킬이 다시 만든다.
 - `tools/fight-anim/`: 3D 모델로 격투 게임 화면의 애니메이션을 만드는 Blender 스크립트
+- `tools/checks/`: 맞는 순간, 몸을 뚫는 곳, 뼈대, 소리를 재는 검사 도구. 동작을 보여 주기 전에 `contact.py`를 돌린다
+- `tools/gallery/`: 모든 동작을 한 화면에서 고르는 목록 만들기
 - `tools/unity-toon/`: 3D 모델을 유니티에서 그림처럼 보이게 하는 툰 셰이딩 시험 프로젝트
 
 ## 작업 원칙

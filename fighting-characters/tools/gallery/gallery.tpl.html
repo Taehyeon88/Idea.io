@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>토라미 레이 애니메이션</title>
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;background:#D5DCDC;color:#1B1A20;font:14px/1.45 "Malgun Gothic","Apple SD Gothic Neo",sans-serif}
+body{display:grid;grid-template-columns:392px minmax(0,1fr);grid-template-rows:100%}
+#side{background:#f4f6f6;border-right:1px solid #b9c3c3;padding:18px 16px;overflow:auto}
+h1{margin:0;font-size:18px}#count{margin:2px 0 14px;color:#4d5557}
+#list{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.card{display:block;width:100%;padding:0;text-align:left;background:#fff;border:2px solid #cdd5d5;border-radius:8px;overflow:hidden;cursor:pointer;color:inherit;font:inherit}
+.card:hover{border-color:#7d83b3}.card[aria-pressed=true]{border-color:#363A67}
+.card canvas{display:block;width:100%;aspect-ratio:1;background:#D5DCDC}
+.card b,.card span{display:block;padding:0 10px}.card b{padding-top:8px;font-size:15px}.card span{padding-bottom:9px;color:#4d5557;font-size:13px}
+#main{display:grid;grid-template-rows:minmax(0,1fr) auto;min-width:0;min-height:0}
+#view{position:relative;min-height:0;overflow:hidden}
+#view canvas{position:absolute;inset:0;display:block;touch-action:none;cursor:grab}#view canvas:active{cursor:grabbing}
+#name{position:absolute;left:20px;top:14px;z-index:1;pointer-events:none}#name b{font-size:20px;display:block}#name span{color:#4d5557}
+#bar{padding:10px 16px;background:#f4f6f6;border-top:1px solid #b9c3c3;display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center}
+.g{display:flex;flex-wrap:wrap;gap:6px;align-items:center}#seek{flex:1 1 100%;display:flex;gap:10px;align-items:center}#seek input{flex:1;min-width:0}
+output{font-variant-numeric:tabular-nums;color:#4d5557;white-space:nowrap}
+#bar button{font:inherit;padding:5px 11px;border:1px solid #b9c3c3;border-radius:5px;background:#fff;color:inherit;cursor:pointer}#bar button:hover{border-color:#363A67}#bar button[aria-pressed=true]{background:#363A67;border-color:#363A67;color:#fff}
+#play{min-width:64px}
+button:focus-visible,input:focus-visible{outline:2px solid #D55766;outline-offset:2px}input{accent-color:#363A67}
+#msg{position:fixed;inset:0;display:grid;place-items:center;font-size:16px;pointer-events:none;text-align:center;padding:20px;white-space:pre-line;background:#D5DCDC;z-index:2}
+@media(max-width:760px){body{grid-template-columns:none;grid-template-rows:auto minmax(0,1fr)}#side{border-right:0;border-bottom:1px solid #b9c3c3;padding:10px 12px}#count,#name span{display:none}h1{font-size:15px;margin-bottom:6px}#list{display:flex;overflow-x:auto}.card{flex:0 0 118px}}
+</style></head><body>
+<aside id="side"><h1>토라미 레이 애니메이션</h1><p id="count"></p><div id="list"></div></aside>
+<main id="main"><div id="view"><div id="name"><b></b><span></span></div></div>
+<div id="bar"><div id="seek"><button id="play">멈춤</button><input id="time" type="range" min="0" step=".001" aria-label="재생 위치"><output id="clock"></output></div>
+<label class="g">속도 <input id="speed" type="range" min=".1" max="1.5" step=".05" value="1"><output id="rate">1.00배</output></label><div class="g" id="angle"></div><div class="g" id="show"></div></div></main>
+<div id="msg">불러오는 중</div>
+<!--THREE-->
+<!--DATA-->
+<script>
+const $=s=>document.querySelector(s),b64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+const unzip=async s=>new Response(new Blob([b64(s)]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
+const INFO={intro:['등장','손짓 하나로 불을 받고 자세를 잡기'],win:['승리','담배를 던지고 돌아서서 마무리'],idle:['대기','숨을 고르는 기본 전투 자세'],walk:['앞으로 걷기','대기 자세 그대로 앞발부터'],'walk-back':['뒤로 걷기','대기 자세 그대로 뒷발부터'],'walk-show':['앞뒤로 걷기','대기에서 출발해 멈추기까지'],punch:['정권','뒷주먹을 끝까지 내지르기'],run:['달리기','무겁게 출렁이며 힘껏 달리기'],'run-start':['달리기 출발','가라앉았다가 앞으로 터져 나가기'],'run-stop':['달리기 멈춤','뒤로 버티다 쿵 딛고 서기'],'run-all':['출발부터 멈춤까지','출발, 달리기, 멈춤을 이어서'],jump:['점프','힘껏 뛰고 무겁게 떨어지기'],guard:['방어','온몸을 한 번에 웅크려 받기'],'skill-a':['A 앞손 정권','준비 없이 바로 치고 바로 당기기'],'skill-b':['B 뒷손 정권','등이 보일 만큼 돌려 치기'],'skill-c':['C 뒷발 하단차기','무릎 먼저, 정강이는 나중'],'skill-d':['D 중단차기','앞발을 접었다가 옆구리로 감아 차기'],'skill-e':['E 상단차기','머리를 차서 쓸어 넘기기'],'skill-f':['F 앞차기','앞발로 짧게 밀어내기'],'combo-ac':['콤보 A → C','앞손에서 하단차기로'],'combo-abac':['콤보 A → B → A → C','앞손, 뒷손, 앞손, 하단차기'],'combo-abd':['콤보 A → B → D','앞손, 뒷손에서 중단차기로']};
+async function main(){
+ const R=new THREE.WebGLRenderer({antialias:true,stencil:true}),dpr=Math.min(devicePixelRatio,2);R.setPixelRatio(dpr);$('#view').prepend(R.domElement);
+ const scene=new THREE.Scene();scene.background=new THREE.Color('#D5DCDC');
+ const cam=new THREE.PerspectiveCamera(24,1,.05,60),small=new THREE.PerspectiveCamera(24,1,.05,60),ctl=new THREE.OrbitControls(cam,R.domElement);ctl.enableDamping=true;ctl.minDistance=.5;ctl.maxDistance=14;
+ const loader=new THREE.GLTFLoader(),T=DATA.toon,sun=new THREE.Vector3(...T.sun).normalize(),two={value:1};
+ const gl=await loader.parseAsync(await unzip(DATA.glb),''),root=gl.scene,J=gl.parser.json;
+/*ENGINE*/
+ scene.add(root);root.updateMatrixWorld(true);const head=root.getObjectByName('head'),stand=head.getWorldPosition(new THREE.Vector3()).y,headRest=head.getWorldQuaternion(new THREE.Quaternion()).invert();
+ const grid=new THREE.GridHelper(12,24,'#aab6b6','#bcc6c6');grid.position.y=-.012;scene.add(grid);
+ const sc=document.createElement('canvas');sc.width=sc.height=128;{const c=sc.getContext('2d'),g=c.createRadialGradient(64,64,8,64,64,64);g.addColorStop(0,'rgba(40,46,56,.42)');g.addColorStop(1,'rgba(40,46,56,0)');c.fillStyle=g;c.fillRect(0,0,128,128)}
+ const shadow=new THREE.Mesh(new THREE.PlaneGeometry(1.1,1.7),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(sc),transparent:true,depthWrite:false}));shadow.rotation.x=-Math.PI/2;shadow.position.y=-.006;scene.add(shadow);
+/*FX*/
+ const mix=new THREE.AnimationMixer(root),items=[],hips=root.getObjectByName('hips')||root.getObjectByName('spine');
+ const clips=[];for(const [k,z] of Object.entries(DATA.clips)){const c=(await loader.parseAsync(await unzip(z),'')).animations[0];
+  c.tracks=c.tracks.filter(t=>{const n=t.name.split('.')[0];return n!=='Rig'&&root.getObjectByName(n)});clips.push([k,c])}
+ for(const [k,c] of whole(clips).sort((a,b)=>(Object.keys(INFO).indexOf(a[0])+1||99)-(Object.keys(INFO).indexOf(b[0])+1||99))){
+  const a=mix.clipAction(c);a.play();a.setEffectiveWeight(0);const [name,note]=INFO[k]||[k,''],el=document.createElement('button');
+  el.className='card';el.innerHTML='<canvas width="340" height="340"></canvas><b></b><span></span>';el.querySelector('b').textContent=name;el.querySelector('span').textContent=c.duration.toFixed(1)+'초';
+  const it={k,a,name,note,el,len:c.duration,t:0,ctx:el.querySelector('canvas').getContext('2d')};el.onclick=()=>choose(it);$('#list').append(el);items.push(it);a.setEffectiveWeight(1);let y=0;for(let t=0;t<c.duration;t+=.04){a.time=t;mix.update(0);root.updateMatrixWorld(true);const h=head.getWorldPosition(new THREE.Vector3()).y;y=Math.max(y,h-stand)}a.setEffectiveWeight(0);it.high=y<.2?0:y}
+ let fit={z:.22,span:2.15};const view=()=>{const r=room(cur.k,cur.high,cam.aspect);r.z=r.z||.22;return r};
+ $('#count').textContent='동작 '+items.length+'개. 누르면 오른쪽에서 재생됩니다.';
+ let cur,run=true,speed=1,time=0,inked=true;
+ const v=new THREE.Vector3(),q=new THREE.Quaternion(),fw=new THREE.Vector3(),w=new THREE.Vector3();
+ let turned=false;      // 승리에서 돌아선 뒤에는 정면용 옷
+ // 한 모델에 동작을 번갈아 입혀, 목록의 작은 화면과 큰 화면을 차례로 그린다
+ function pose(it,t){for(const i of items)i.a.setEffectiveWeight(i===it?1:0);it.a.time=t;mix.update(0);root.updateMatrixWorld(true);bagAt(it.k,t);const n=DATA.scenes?.[it.k]?.turn;turned=!!n&&t*60+1>=n;if(hips){hips.getWorldPosition(w);shadow.position.x=w.x;shadow.position.z=w.z}}
+ // 옆얼굴 그림은 캐릭터의 오른쪽에만 있어서 보는 방향에 따라 얼굴을 고른다
+ function dress(c,to){head.getWorldQuaternion(q);fw.set(0,0,1).applyQuaternion(headRest).applyQuaternion(q);v.copy(c.position).sub(to);let a=(Math.atan2(fw.x,fw.z)-Math.atan2(v.x,v.z))*180/Math.PI;a=((a+540)%360)-180;const s=a>48&&a<150,on={side:!turned,front:turned,face_side:s,face_front:!s,profile:s&&Math.abs(a-87)<20};for(const [o,k,h,n] of parts)o.visible=(turned&&n.startsWith('Ink_Trousers')?k==='side':on[k])&&(!h||inked)}
+ function place(c,to,az,span){const a=az*Math.PI/180,d=span/(2*Math.tan(12*Math.PI/180))*Math.max(1,(c===small?1:.62)/c.aspect);c.position.set(to.x+Math.sin(a)*d,to.y+.12,to.z+Math.cos(a)*d);c.lookAt(to)}
+ const mid=new THREE.Vector3(0,.86,.22);const mids=new THREE.Vector3(0,.84,.33);
+ function refit(was){const o=fit;fit=view();ctl.maxDistance=14*Math.max(1,fit.span/2.15);if(was!==undefined&&(was!==cur.high||o.z!==fit.z||o.span!==fit.span)){cam.position.sub(ctl.target).multiplyScalar(fit.span/o.span);ctl.target.y+=(cur.high-was)/2;ctl.target.z+=fit.z-o.z;cam.position.add(ctl.target);ctl.update()}}
+ function choose(it){const was=cur?.high;cur=it;refit(was);time=0;for(const i of items)i.el.setAttribute('aria-pressed',i===it);$('#name b').textContent=it.name;$('#name span').textContent=it.note;$('#time').max=it.len;play(true)}
+ function play(on){run=on;$('#play').textContent=on?'멈춤':'재생'}
+ $('#play').onclick=()=>play(!run);$('#time').oninput=e=>{play(false);time=+e.target.value};
+ $('#speed').oninput=e=>{speed=+e.target.value;$('#rate').textContent=speed.toFixed(2)+'배'};
+ addEventListener('keydown',e=>{if(e.code==='Space'&&e.target.tagName!=='BUTTON'){e.preventDefault();play(!run)}});
+ const btn=(box,label,fn)=>{const b=document.createElement('button');b.textContent=label;b.onclick=()=>fn(b);$(box).append(b);return b};
+ const look=az=>{fit=view();mid.y=.86+cur.high/2;mid.z=fit.z;ctl.target.copy(mid);place(cam,mid,az,fit.span);ctl.update()};
+ for(const [n,a] of [['게임 화면',-90],['비스듬히',-45],['정면',0],['반대쪽',90],['뒤',180]])btn('#angle',n,()=>look(a));
+ btn('#show','자동 회전',b=>{ctl.autoRotate=!ctl.autoRotate;b.setAttribute('aria-pressed',ctl.autoRotate)}).setAttribute('aria-pressed',false);
+ btn('#show','외곽선',b=>{inked=!inked;hulls.forEach(h=>h.visible=inked);b.setAttribute('aria-pressed',inked)}).setAttribute('aria-pressed',true);
+ btn('#show','샌드백',b=>{bagOn=!bagOn;b.setAttribute('aria-pressed',bagOn);refit(cur.high)}).setAttribute('aria-pressed',true);
+ btn('#show','타격 연출',b=>{fxOn=!fxOn;b.setAttribute('aria-pressed',fxOn)}).setAttribute('aria-pressed',true);
+ if(Object.keys(DATA.scenes||{}).length)btn('#show','임시 조직원',b=>{manOn=!manOn;b.setAttribute('aria-pressed',manOn)}).setAttribute('aria-pressed',true);
+ if(Object.keys(DATA.sounds||{}).length)btn('#show','소리',b=>{ears.on=!ears.on;b.setAttribute('aria-pressed',ears.on)}).setAttribute('aria-pressed',true);
+ function size(){const e=$('#view'),W=e.clientWidth,H=Math.max(1,e.clientHeight);R.setSize(W,H);cam.aspect=W/H;cam.updateProjectionMatrix();if(cur)refit(cur.high)}
+ new ResizeObserver(size).observe($('#view'));size();choose(items[0]);look(-90);
+ let last=performance.now(),turn=0;
+ function frame(now){const d=Math.min((now-last)/1000,.1);last=now;
+  for(const i of items)i.t=(i.t+d)%i.len;
+  if(run){const was=time;time=(time+d*speed)%cur.len;listen(cur.k,was,time,speed)}
+  // 작은 화면은 한 번에 하나씩 갱신한다
+  const it=items[turn++%items.length],n=Math.min(170,$('#view').clientWidth,$('#view').clientHeight);
+  const s=room(it.k,it.high,1);mids.y=.84+it.high/2;mids.z=s.z?Math.min(.62,s.z):.33;place(small,mids,-90,Math.min(3.1,s.span+.15));pose(it,it.t);dress(small,mids);R.setViewport(0,0,n,n);R.setScissor(0,0,n,n);R.setScissorTest(true);stage('',0,true,[grid,shadow]);R.render(scene,small);
+  const el=R.domElement,p=Math.floor(n*dpr);it.ctx.drawImage(el,0,el.height-p,p,p,0,0,340,340);
+  R.setScissorTest(false);R.setViewport(0,0,$('#view').clientWidth,$('#view').clientHeight);
+  pose(cur,time);ctl.update();dress(cam,ctl.target);stage(cur.k,time,false,[grid,shadow]);R.render(scene,cam);
+  $('#time').value=time;$('#clock').textContent=time.toFixed(2)+' / '+cur.len.toFixed(2)+'초';window.frames_=(window.frames_||0)+1}
+ R.setAnimationLoop(frame);$('#msg').remove();
+ window.test={items,choose,look,play,seek:t=>{play(false);time=t}};window.ready=true}
+main().catch(e=>{console.error(e);const m=$('#msg')||document.body.appendChild(Object.assign(document.createElement('div'),{id:'msg'}));m.textContent='3D 화면을 열지 못했습니다. 최신 Chrome이나 Edge로 열어 주세요.\n'+e.message});
+</script></body></html>
