@@ -93,6 +93,14 @@ Unity -batchmode -projectPath . -build -executeMethod ToonShots.Run -shots "fron
 
 값의 순서는 `ToonShots.cs` 위쪽에 있다. `Shots/`에 두 배 크기로 저장된다. `-build`는 재질과 장면을 먼저 다시 만든다. `-plain`은 샌드백과 타격 연출을 끈다.
 
+## 재생과 소리 시험
+
+`tests/PlayTest`는 모든 동작을 실행 모드에서 재생해 빠지거나 두 번 난 소리와 시각의 차이를 `Logs/play.txt`에 적고, `PlayProbe.cs`의 `reel`에 적은 동작을 `Shots/play/`에 그림으로 남긴다. 연출이나 소리를 고친 뒤에 쓴다.
+
+1. 이 프로젝트를 짧은 경로의 임시 폴더에 복사하고, 사본의 `Assets/`에 `tests/PlayTest`의 내용을 넣는다. 본 폴더에는 넣지 않는다.
+2. `Unity -batchmode -projectPath 사본 -executeMethod PlayRun.Run`을 실행한다. `-quit`은 붙이지 않는다. 끝나면 스스로 닫힌다.
+3. `miss []`와 `extra 0`이면 통과다.
+
 ## 조심할 것
 
 - 편집기에서 되는 `AnimationClip.SampleAnimation`은 실행 중에는 움직이지 않는다. 실행 중에는 Animator와 Playable로 재생한다.
