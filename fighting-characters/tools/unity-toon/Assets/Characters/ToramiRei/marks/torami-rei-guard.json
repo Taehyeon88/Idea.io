@@ -1,0 +1,55 @@
+{
+ "high": 0,
+ "gone": [],
+ "loop": false,
+ "spots": [
+  {
+   "time": 0.38333333333333336,
+   "kind": "block",
+   "at": {
+    "x": 0.1511,
+    "y": 1.0601,
+    "z": 0.4691
+   },
+   "back": false,
+   "size": 1,
+   "shake": 2.5,
+   "stop": 13,
+   "seed": 3,
+   "sound": "",
+   "volume": 0
+  },
+  {
+   "time": 0.38333333333333336,
+   "kind": "dust",
+   "at": {
+    "x": 0.13,
+    "y": 0.0,
+    "z": -0.283
+   },
+   "back": true,
+   "size": 0.5,
+   "shake": 0,
+   "stop": 4,
+   "seed": 36,
+   "sound": "",
+   "volume": 0
+  },
+  {
+   "time": 0.38333333333333336,
+   "kind": "sound",
+   "at": {
+    "x": -0.0,
+    "y": 0.0,
+    "z": -0.0
+   },
+   "back": false,
+   "size": 0,
+   "shake": 0,
+   "stop": 4,
+   "seed": 5,
+   "sound": "block",
+   "volume": 0.8
+  }
+ ]
+}

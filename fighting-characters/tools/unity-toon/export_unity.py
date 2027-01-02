@@ -3,12 +3,14 @@
 model:  blender -b --factory-startup <이름>.blend -P export_unity.py -- model <Assets/Characters/이름>
 clip:   blender -b --factory-startup <이름>-idle-model.blend -P export_unity.py -- clip <Assets/Characters/이름>
         a clip with a punching bag (fight-anim/bag.py) also leaves bag/<이름>.fbx, the bag with its own motion, and bag/<이름>.json, when and where it is hit
+        a clip listed in marks.json next to the .blend leaves marks/<이름>.json: dust, blocks and sounds (the same table the browser view reads)
 
 vertex colour  R = light bias (.5 normal, 1 always lit, 0 always shaded), G = outline width / 8 mm, B = 1 on drawn lines
 an optional 'shade_bias' point attribute moves the shadow edge of any part (-1.9 .. 1.9, larger = lighter)
 look.json in the target folder is written by hand and says how the colours differ from the Blender file"""
 import bpy, json, os, runpy, sys, tempfile
 from pathlib import Path
+from mathutils import Vector
 import numpy as np
 sys.dont_write_bytecode = True; mode, out = sys.argv[-2:]; out = Path(out).resolve(); rig = bpy.data.objects['Rig']; ROOT = Path(__file__).resolve().parents[2]; MAXW = .008
 FBX = dict(use_selection=True, add_leaf_bones=False, use_armature_deform_only=True, apply_scale_options='FBX_SCALE_ALL', use_mesh_modifiers=True, mesh_smooth_type='OFF', colors_type='LINEAR', prioritize_active_color=True)
@@ -29,6 +31,19 @@ if mode == 'clip':
     pick(rig); f = out / f'{name.removesuffix("-model")}.fbx'
     bpy.ops.export_scene.fbx(filepath=str(f), **{**FBX, 'object_types': {'ARMATURE'}}, bake_anim=True, bake_anim_use_all_actions=False, bake_anim_use_nla_strips=False, bake_anim_force_startend_keying=True, bake_anim_simplify_factor=0)
     print('CLIP', f.name, end, 'frames', sc.render.fps, 'fps')
+    unity = lambda p: dict(x=round(-p[0], 4), y=round(p[2], 4), z=round(-p[1], 4)); fps = sc.render.fps
+    table = Path(bpy.data.filepath).parent / 'marks.json'; key = f.stem.removeprefix('torami-rei-') if f.stem.startswith('torami-rei-') else f.stem; L = json.loads(table.read_text(encoding='utf-8')).get(key) if table.exists() else None
+    if L:
+        act = rig.animation_data.action; go = [round(x, 4) for x in act['travel']] if 'travel' in act else [round(act['speed'] * i / fps, 4) for i in range(end + 2)] if 'speed' in act else []; spots = []
+        for i, m in enumerate(L):
+            sc.frame_set(m['frame']); H = [rig.matrix_world @ rig.pose.bones[b].head for b in m.get('at', [])]; c = sum(H, Vector()) / len(H) if H else Vector()
+            if m['kind'] == 'dust': c.z = 0
+            if m['kind'] == 'block': c.y -= .05
+            spots.append(dict(time=(m['frame'] - 1) / fps, kind=m['kind'], at=unity(c), back=m.get('way') == 'back', size=m.get('size', 0), shake=m.get('shake', 0), stop=m.get('stop', 4), seed=i + (len(key) * 7 if m['kind'] == 'dust' else 3), sound=m.get('sound', ''), volume=m.get('volume', 0)))
+        top = []
+        for i in range(1, end + 1): sc.frame_set(i); top.append((rig.matrix_world @ rig.pose.bones['head'].head).z)
+        high = round(max(top) - top[0], 3); high = high if high > .2 else 0      # how far a jump rises, so the camera can step back
+        (out / 'marks').mkdir(exist_ok=True); (out / 'marks' / f'{f.stem}.json').write_text(json.dumps(dict(high=high, gone=go, loop='speed' in act, spots=spots), indent=1), encoding='utf-8'); print('MARKS', f.stem, len(spots), 'spots')
     if 'Sack_Rig' in bpy.data.objects:
         (out / 'bag').mkdir(exist_ok=True); last = int(round(max(bpy.data.objects[n].animation_data.action.frame_range[1] for n in ('Sack_Rig', 'Opponent_Rig')))); sc.frame_end = last; bag = [bpy.data.objects[n] for n in ('Sack_Rig', 'Opponent_Rig', 'Sack', 'Sack_Straps', 'Bag_Legs')]
         for o in bag[2:]:      # no outline, as in the browser
@@ -37,9 +52,8 @@ if mode == 'clip':
             c = me.color_attributes.new('Ink', 'FLOAT_COLOR', 'CORNER'); c.data.foreach_set('color', np.tile(np.array([.5, 0, 0, 1], np.float32), len(me.loops))); me.color_attributes.active_color = c
         pick(*bag); f = out / 'bag' / f.name
         bpy.ops.export_scene.fbx(filepath=str(f), **{**FBX, 'object_types': {'ARMATURE', 'MESH'}}, bake_anim=True, bake_anim_use_all_actions=False, bake_anim_use_nla_strips=False, bake_anim_force_startend_keying=True, bake_anim_simplify_factor=0, path_mode='STRIP')
-        far = 0.; S = bpy.data.objects['Sack_Rig']; fps = sc.render.fps
+        far = 0.; S = bpy.data.objects['Sack_Rig']
         for i in range(1, last + 1, 3): sc.frame_set(i); far = max(far, *(-(S.matrix_world @ S.pose.bones[b].head).y for b in ('sack_0', 'sack_7')))
-        unity = lambda p: dict(x=round(-p[0], 4), y=round(p[2], 4), z=round(-p[1], 4))
         blows = [dict(name=b['name'], time=(b['frame'] - 1) / fps, first=(b['first'] - 1) / fps, level=b['level'], stop=b['stop'], slow=b['slow'], land=[(x - 1) / fps for x in b.get('land', [])], path=[unity(p) for p in b['path']]) for b in json.loads(sc['blows'])]
         f.with_suffix('.json').write_text(json.dumps(dict(far=round(far, 3), blows=blows), indent=1), encoding='utf-8'); print('BAG', f.name, last, 'frames, far', round(far, 2), [(b['name'], round(b['time'], 3), b['level']) for b in blows])
     sys.exit()

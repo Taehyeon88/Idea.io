@@ -1,0 +1,65 @@
+{
+ "guard": [
+  {"frame": 24, "kind": "block", "at": ["hand.L", "forearm.L"], "size": 1, "shake": 2.5, "stop": 13},
+  {"frame": 24, "kind": "dust", "at": ["toes.R"], "way": "back", "size": 0.5},
+  {"frame": 24, "kind": "sound", "sound": "block", "volume": 0.8}
+ ],
+ "jump": [
+  {"frame": 5, "kind": "dust", "at": ["toes.L"], "way": "front", "size": 0.5},
+  {"frame": 5, "kind": "dust", "at": ["toes.R"], "way": "back", "size": 0.5},
+  {"frame": 43, "kind": "dust", "at": ["toes.L"], "way": "front", "size": 1.3, "shake": 3},
+  {"frame": 43, "kind": "dust", "at": ["toes.R"], "way": "back", "size": 1.3},
+  {"frame": 5, "kind": "sound", "sound": "step", "volume": 0.4},
+  {"frame": 6, "kind": "sound", "sound": "cloth", "volume": 0.3},
+  {"frame": 43, "kind": "sound", "sound": "land", "volume": 0.8},
+  {"frame": 50, "kind": "sound", "sound": "cloth", "volume": 0.25}
+ ],
+ "run-start": [
+  {"frame": 7, "kind": "dust", "at": ["toes.R"], "way": "back", "size": 1.1},
+  {"frame": 15, "kind": "dust", "at": ["toes.L"], "way": "back", "size": 0.65},
+  {"frame": 29, "kind": "dust", "at": ["toes.R"], "way": "back", "size": 0.45},
+  {"frame": 7, "kind": "sound", "sound": "step", "volume": 0.6},
+  {"frame": 9, "kind": "sound", "sound": "cloth", "volume": 0.3},
+  {"frame": 17, "kind": "sound", "sound": "step", "volume": 0.45}
+ ],
+ "run": [
+  {"frame": 11, "kind": "dust", "at": ["toes.L"], "way": "back", "size": 0.45},
+  {"frame": 30, "kind": "dust", "at": ["toes.R"], "way": "back", "size": 0.45},
+  {"frame": 2, "kind": "sound", "sound": "step", "volume": 0.45},
+  {"frame": 20, "kind": "sound", "sound": "step", "volume": 0.45}
+ ],
+ "run-stop": [
+  {"frame": 15, "kind": "dust", "at": ["toes.R"], "way": "front", "size": 0.6},
+  {"frame": 27, "kind": "dust", "at": ["toes.L"], "way": "front", "size": 1, "shake": 2.5},
+  {"frame": 3, "kind": "sound", "sound": "step", "volume": 0.45},
+  {"frame": 15, "kind": "sound", "sound": "step", "volume": 0.55},
+  {"frame": 27, "kind": "sound", "sound": "land", "volume": 0.55},
+  {"frame": 30, "kind": "sound", "sound": "cloth", "volume": 0.25}
+ ],
+ "walk": [
+  {"frame": 12, "kind": "sound", "sound": "step", "volume": 0.16},
+  {"frame": 21, "kind": "sound", "sound": "step", "volume": 0.16}
+ ],
+ "walk-back": [
+  {"frame": 13, "kind": "sound", "sound": "step", "volume": 0.16},
+  {"frame": 23, "kind": "sound", "sound": "step", "volume": 0.16}
+ ],
+ "walk-show": [
+  {"frame": 36, "kind": "sound", "sound": "step", "volume": 0.16},
+  {"frame": 45, "kind": "sound", "sound": "step", "volume": 0.16},
+  {"frame": 60, "kind": "sound", "sound": "step", "volume": 0.16},
+  {"frame": 69, "kind": "sound", "sound": "step", "volume": 0.16},
+  {"frame": 84, "kind": "sound", "sound": "step", "volume": 0.16},
+  {"frame": 93, "kind": "sound", "sound": "step", "volume": 0.16},
+  {"frame": 108, "kind": "sound", "sound": "step", "volume": 0.16},
+  {"frame": 117, "kind": "sound", "sound": "step", "volume": 0.16},
+  {"frame": 166, "kind": "sound", "sound": "step", "volume": 0.16},
+  {"frame": 176, "kind": "sound", "sound": "step", "volume": 0.16},
+  {"frame": 192, "kind": "sound", "sound": "step", "volume": 0.16},
+  {"frame": 202, "kind": "sound", "sound": "step", "volume": 0.16},
+  {"frame": 218, "kind": "sound", "sound": "step", "volume": 0.16},
+  {"frame": 228, "kind": "sound", "sound": "step", "volume": 0.16},
+  {"frame": 245, "kind": "sound", "sound": "step", "volume": 0.16},
+  {"frame": 254, "kind": "sound", "sound": "step", "volume": 0.16}
+ ]
+}
