@@ -61,5 +61,28 @@
   {"frame": 228, "kind": "sound", "sound": "step", "volume": 0.16},
   {"frame": 245, "kind": "sound", "sound": "step", "volume": 0.16},
   {"frame": 254, "kind": "sound", "sound": "step", "volume": 0.16}
+ ],
+ "intro": [
+  {"frame": 384, "kind": "dust", "at": ["toes.R"], "way": "back", "size": 0.5},
+  {"frame": 390, "kind": "dust", "at": ["toes.L"], "way": "front", "size": 0.85, "shake": 2.5},
+  {"frame": 51, "kind": "sound", "sound": "crack", "volume": 0.5},
+  {"frame": 64, "kind": "sound", "sound": "crack", "volume": 0.6},
+  {"frame": 89, "kind": "sound", "sound": "crack", "volume": 0.6},
+  {"frame": 103, "kind": "sound", "sound": "crack", "volume": 0.7},
+  {"frame": 275, "kind": "sound", "sound": "lighter", "volume": 0.6, "man": true},
+  {"frame": 330, "kind": "sound", "sound": "exhale", "volume": 0.45},
+  {"frame": 380, "kind": "sound", "sound": "swing", "volume": 0.22},
+  {"frame": 383, "kind": "sound", "sound": "cloth", "volume": 0.28},
+  {"frame": 390, "kind": "sound", "sound": "land", "volume": 0.2}
+ ],
+ "win": [
+  {"frame": 30, "kind": "sound", "sound": "cloth", "volume": 0.22},
+  {"frame": 51, "kind": "sound", "sound": "step", "volume": 0.09},
+  {"frame": 132, "kind": "sound", "sound": "exhale", "volume": 0.45},
+  {"frame": 257, "kind": "sound", "sound": "stub", "volume": 0.3},
+  {"frame": 275, "kind": "sound", "sound": "stub", "volume": 0.14},
+  {"frame": 300, "kind": "sound", "sound": "cloth", "volume": 0.22},
+  {"frame": 322, "kind": "sound", "sound": "step", "volume": 0.09},
+  {"frame": 338, "kind": "sound", "sound": "step", "volume": 0.09}
  ]
 }
