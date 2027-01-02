@@ -6,13 +6,14 @@ using UnityEngine;
 class CharacterImporter : AssetPostprocessor
 {
     bool Mine => assetPath.StartsWith("Assets/Characters/");
-    public override uint GetVersion() => 2;
+    public override uint GetVersion() => 3;
 
     void OnPreprocessModel()
     {
         if (!Mine) return;
         var m = (ModelImporter)assetImporter; m.animationType = ModelImporterAnimationType.Generic; m.avatarSetup = ModelImporterAvatarSetup.NoAvatar; m.optimizeGameObjects = false; m.preserveHierarchy = true;      // 동작과 모델의 뼈 경로(Rig/root/...)를 맞춘다
-        m.importNormals = ModelImporterNormals.Import; m.importTangents = ModelImporterTangents.None; m.meshCompression = ModelImporterMeshCompression.Off; m.importBlendShapes = false; m.importCameras = m.importLights = false;
+        m.importNormals = ModelImporterNormals.Import; m.importTangents = ModelImporterTangents.None; m.meshCompression = ModelImporterMeshCompression.Off; m.importBlendShapes = assetPath.Contains("/bag/");      // 샌드백의 눌린 자국
+        m.importBlendShapeNormals = ModelImporterNormals.Calculate; m.importCameras = m.importLights = false;
         m.animationCompression = ModelImporterAnimationCompression.Off; m.materialImportMode = ModelImporterMaterialImportMode.ImportStandard;
     }
 
@@ -22,6 +23,12 @@ class CharacterImporter : AssetPostprocessor
         var m = (ModelImporter)assetImporter; var c = m.defaultClipAnimations; var n = System.IO.Path.GetFileNameWithoutExtension(assetPath);
         for (int i = 0; i < c.Length; i++) { c[i].name = n; c[i].loopTime = n.EndsWith("idle") || n.EndsWith("run") || n.EndsWith("walk") || n.EndsWith("walk-back"); }
         m.clipAnimations = c;
+    }
+
+    void OnPreprocessAudio()
+    {
+        if (!Mine) return;
+        var a = (AudioImporter)assetImporter; a.forceToMono = true; var s = a.defaultSampleSettings; s.loadType = AudioClipLoadType.DecompressOnLoad; s.compressionFormat = AudioCompressionFormat.PCM; s.preloadAudioData = true; a.defaultSampleSettings = s;      // 짧은 타격음이라 바로 나와야 한다
     }
 
     void OnPreprocessTexture()

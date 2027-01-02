@@ -12,6 +12,11 @@
  "front_clips": ["Rest_APose", "Stance_Front", "Idle_Ready", "Stand_Arms_Down"],
  "inside_only": ["Coat/Coral", "Coat_Side/Coral", "Coat/Black", "Coat_Side/Black"],
  "linings": {"Coat_Side": {"Coral": {"z": 0.37, "slope": -0.75, "soft": 0.03}}, "Coat": {"Coral": {"z": 0.70, "slope": -0.35, "soft": 0.05}}},
+ "bag": [
+  {"name": "Sack_Leather", "light": "#B9694A", "shade": "#8A4833", "threshold": 0},
+  {"name": "Sack_Tape", "light": "#67656B", "shade": "#4A484F", "threshold": 0},
+  {"name": "Bag_Skin", "light": "#D9CDBD", "shade": "#B3A596", "threshold": 0}
+ ],
  "materials": [
   {"name": "Body", "light": "#FFFFFF", "shade": "#FFFFFF", "threshold": -0.8},
   {"name": "Black", "light": "#000000", "shade": "#000000", "threshold": 0},

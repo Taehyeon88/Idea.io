@@ -12,7 +12,8 @@ public static class ToonSetup
 {
     [Serializable] class Mat { public string name, light, shade; public float threshold; }
     [Serializable] class Toon { public Vector3 sun; public string body; public Mat[] materials; public ToonCharacter.Part[] views; }
-    [Serializable] class Look { public Mat[] materials; public string[] front_clips, inside_only; public bool mirror; }
+    [Serializable] class Look { public Mat[] materials; public Mat[] bag; public string[] front_clips, inside_only; public bool mirror; }
+    [Serializable] class Hits { public float far; public ToonImpact.Blow[] blows; }
     const string Settings = "Assets/Toon/Settings", Root = "Assets/Characters", ScenePath = "Assets/Scenes/ToonTest.unity";
 
     [MenuItem("Toon/재질과 시험 장면 다시 만들기")]
@@ -65,12 +66,38 @@ public static class ToonSetup
         var poses = Directory.Exists(dir + "/poses") ? Directory.GetFiles(dir + "/poses", "*.fbx").Select(f => f.Replace('\\', '/')) : Array.Empty<string>();
         foreach (var f in fbx.Where(f => f != model).Concat(poses)) c.clips.AddRange(AssetDatabase.LoadAllAssetsAtPath(f).OfType<AnimationClip>().Where(a => !a.name.StartsWith("__")));
         if (look.mirror) g.transform.localScale = new Vector3(-1, 1, 1);      // 왼쪽 옆모습에 맞춘 모델을 뒤집어 화면 오른쪽을 보게 한다
-        c.Pose(0); c.ApplyLight(); return g;
+        Impact(dir, c, look, toon.sun); c.Pose(0); c.ApplyLight(); return g;
+    }
+
+    /// <summary>bag 폴더가 있으면 공격마다 샌드백을 놓고 타격 연출과 소리를 잇는다</summary>
+    static void Impact(string dir, ToonCharacter c, Look look, Vector3 sun)
+    {
+        if (!Directory.Exists(dir + "/bag")) return;
+        var o = new GameObject("Impact"); o.transform.SetParent(c.transform, false); var t = o.AddComponent<ToonImpact>(); t.target = c; c.impact = t;
+        var mats = (look.bag ?? Array.Empty<Mat>()).ToDictionary(s => s.name, s => { var m = Asset($"{dir}/Materials/{s.name}.mat", "Toon/Character"); m.SetColor("_LightColor", Hex(s.light)); m.SetColor("_ShadeColor", Hex(s.shade)); m.SetFloat("_Threshold", s.threshold); m.SetFloat("_Stencil", 0); m.SetVector("_CharLight", sun); return m; });
+        foreach (var f in Directory.GetFiles(dir + "/bag", "*.fbx").Select(f => f.Replace('\\', '/')))
+        {
+            var b = (GameObject)PrefabUtility.InstantiatePrefab(AssetDatabase.LoadAssetAtPath<GameObject>(f), o.transform); var h = JsonUtility.FromJson<Hits>(File.ReadAllText(Path.ChangeExtension(f, ".json"))); var a = b.GetComponent<Animator>(); if (!a) a = b.AddComponent<Animator>(); a.cullingMode = AnimatorCullingMode.AlwaysAnimate;
+            foreach (var r in b.GetComponentsInChildren<Renderer>(true)) { r.sharedMaterials = r.sharedMaterials.Select(m => m && mats.TryGetValue(m.name, out var n) ? n : m).ToArray(); r.shadowCastingMode = ShadowCastingMode.Off; r.receiveShadows = false; }
+            t.acts.Add(new ToonImpact.Act { clip = b.name, bag = b, motion = AssetDatabase.LoadAllAssetsAtPath(f).OfType<AnimationClip>().First(x => !x.name.StartsWith("__")), far = h.far, blows = h.blows }); b.SetActive(false);
+        }
+        foreach (var (name, comp) in new[] { ("Ink_Under", CompareFunction.NotEqual), ("Ink_Over", CompareFunction.Always) })
+        {
+            var q = new GameObject(name); q.transform.SetParent(o.transform, false); q.AddComponent<MeshFilter>(); var r = q.AddComponent<MeshRenderer>(); var m = Asset($"Assets/Toon/Settings/{name}.mat", "Toon/Impact"); m.SetFloat("_Comp", (float)comp); r.sharedMaterial = m; r.shadowCastingMode = ShadowCastingMode.Off; r.enabled = false;
+            if (comp == CompareFunction.Always) t.over = r; else t.under = r;
+        }
+        if (Directory.Exists(dir + "/audio")) t.sounds = Directory.GetFiles(dir + "/audio", "*.wav").Select(f => AssetDatabase.LoadAssetAtPath<AudioClip>(f.Replace('\\', '/'))).GroupBy(x => x.name[..x.name.LastIndexOf('_')]).Select(x => new ToonImpact.Sound { name = x.Key, takes = x.ToArray() }).ToList();
+    }
+
+    static Material Asset(string path, string shader)
+    {
+        var m = AssetDatabase.LoadAssetAtPath<Material>(path); if (!m) { m = new Material(Shader.Find(shader)); AssetDatabase.CreateAsset(m, path); }
+        m.shader = Shader.Find(shader); EditorUtility.SetDirty(m); return m;
     }
 
     static void Stage(GameObject g)
     {
-        var o = new GameObject("Camera") { tag = "MainCamera" }; var c = o.AddComponent<Camera>(); c.clearFlags = CameraClearFlags.SolidColor; c.backgroundColor = Hex("#D5DDDB"); c.fieldOfView = 18; c.nearClipPlane = .1f; c.farClipPlane = 60; c.allowHDR = false;
+        var o = new GameObject("Camera") { tag = "MainCamera" }; o.AddComponent<AudioListener>(); var c = o.AddComponent<Camera>(); c.clearFlags = CameraClearFlags.SolidColor; c.backgroundColor = Hex("#D5DDDB"); c.fieldOfView = 18; c.nearClipPlane = .1f; c.farClipPlane = 60; c.allowHDR = false;
         o.AddComponent<UniversalAdditionalCameraData>().renderPostProcessing = false; var v = o.AddComponent<ToonViewer>(); v.target = g ? g.GetComponent<ToonCharacter>() : null; v.Place();
     }
 }
