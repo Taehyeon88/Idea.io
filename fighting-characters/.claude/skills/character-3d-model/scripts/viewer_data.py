@@ -17,6 +17,7 @@ if mode == 'clip':
     if 'blows' in bpy.context.scene:      # bag.py: the viewer draws ink and moves the camera from this. seconds, and the axes of the GLB
         fps = bpy.context.scene.render.fps; B = json.loads(bpy.context.scene['blows'])
         json.dump([dict(t=(b['frame'] - 1) / fps, from_=(b['first'] - 1) / fps, level=b['level'], stop=b['stop'], slow=b['slow'], land=[(f - 1) / fps for f in b.get('land', [])], path=[[x, z, -y] for x, y, z in b['path']]) for b in B], open(out + '.blows.json', 'w'))
+    if 'intro' in rig.animation_data.action: open(out + '.scene.json', 'w', encoding='utf-8').write(rig.animation_data.action['intro'])      # build_intro.py: when the cigarette, the flame, the smoke and her line come. frames, the axes of Blender
     print('clip', rig.animation_data.action.name)
 else:
     lined = []; hx = lambda c: '#' + ''.join('%02X' % round(255 * (12.92 * x if x <= .0031308 else 1.055 * x ** (1 / 2.4) - .055)) for x in c[:3]); mats, line = {}, {}
